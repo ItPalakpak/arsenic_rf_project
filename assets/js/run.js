@@ -1,7 +1,7 @@
 /*RUN*/(function(){var b=document.getElementById('run'),st=document.getElementById('runst'),lg=document.getElementById('runlog'),clicked=false,t,
 sb=document.getElementById('status'),ss=document.getElementById('sstate'),sa=document.getElementById('sact'),sawRun=false,newer=false,lastTail=null,fails=0,m=DATA&&DATA.meta;
 // section links land below the sticky header, whatever its height on this screen
-var topEl=document.querySelector('.top');function toph(){document.documentElement.style.setProperty('--toph',topEl.offsetHeight+'px')}
+var topEl=document.querySelector('.topbar');function toph(){document.documentElement.style.setProperty('--toph',topEl.offsetHeight+'px')}
 if(window.ResizeObserver)new ResizeObserver(toph).observe(topEl);else addEventListener('resize',toph);
 if(m)document.getElementById('srun').innerHTML='<b>AUC '+m.spatial_auc.toFixed(3)+'</b><span class="sx"> · '+esc(m.created||'older run')+' · '+m.trees+' trees · '+m.blocks+' regions · unsafe if over '+m.threshold+' µg/L · '+m.n_features+' clues · '+m.rows.toLocaleString()+' of '+(m.rows_raw||m.rows).toLocaleString()+' locations used</span>';
 if(m)document.getElementById('srun').title=document.getElementById('srun').textContent;toph();
