@@ -223,6 +223,25 @@ seeded = runs.seed(RUNS, HERE / "results.json", HERE / "report.html")
 if seeded:
     print(f"Saved your last results as the first history entry: {seeded.name}")
 
+
+def rebuild_if_stale():
+    """After a template or assets/ change, rebuild the page from the last results.
+    No retraining and no history entry; on failure keep serving the old page."""
+    if not (HERE / "results.json").exists() or not inline.page_is_stale(HERE / "report.html", HERE):
+        return
+    print("The page design changed since report.html was built: rebuilding it from results.json...")
+    done = subprocess.run([sys.executable, "-u", "build_report.py", "--results", "results.json",
+                           "--template", "report_template.html", "--out", "report.html"],
+                          cwd=HERE, capture_output=True, text=True)
+    if done.returncode == 0:
+        print(done.stdout.strip().splitlines()[-1])
+    else:
+        print(f"WARNING: rebuild failed (exit code {done.returncode}); showing the old page.\n"
+              + (done.stderr or done.stdout).strip()[-800:])
+
+
+rebuild_if_stale()
+
 url = f"http://localhost:{args.port}"
 print(f"Serving {url}   (Ctrl+C to stop)")
 if not args.no_browser:

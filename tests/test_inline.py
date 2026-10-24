@@ -1,4 +1,5 @@
 """Asset inlining tests:  python -m unittest discover tests"""
+import os
 import pathlib
 import sys
 import tempfile
@@ -43,6 +44,42 @@ class InlineAssetsTest(unittest.TestCase):
         (self.root / "secret.js").write_text("x", encoding="utf-8")
         with self.assertRaises(ValueError):
             inline.inline_assets('<script src="assets/../secret.js"></script>', self.root)
+
+
+class PageIsStaleTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name)
+        (self.root / "assets" / "js").mkdir(parents=True)
+        self.tpl = self.root / "report_template.html"
+        self.css = self.root / "assets" / "report.css"
+        self.js = self.root / "assets" / "js" / "core.js"
+        self.page = self.root / "report.html"
+        for f in (self.tpl, self.css, self.js, self.page):
+            f.write_text("x", encoding="utf-8")
+        self.at(1000, self.tpl, self.css, self.js)
+        self.at(2000, self.page)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    @staticmethod
+    def at(t, *files):
+        for f in files:
+            os.utime(f, (t, t))
+
+    def test_page_newer_than_everything_is_fresh(self):
+        self.assertFalse(inline.page_is_stale(self.page, self.root))
+
+    def test_newer_template_or_asset_makes_it_stale(self):
+        for f in (self.tpl, self.css, self.js):
+            self.at(3000, f)
+            self.assertTrue(inline.page_is_stale(self.page, self.root), f.name)
+            self.at(1000, f)
+
+    def test_missing_page_is_stale(self):
+        self.page.unlink()
+        self.assertTrue(inline.page_is_stale(self.page, self.root))
 
 
 if __name__ == "__main__":

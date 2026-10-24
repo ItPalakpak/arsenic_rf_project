@@ -56,6 +56,7 @@ pip install -r requirements.txt
 ```
 One click: `start_server.bat` (stops only a process that runs serve.py AND answers /settings; if another
 app such as EZQueue's php holds the port it warns and uses 8010-8019). Test it with `-Port 8040 -NoBrowser`.
+On startup serve.py rebuilds report.html from results.json when `inline.page_is_stale()` (template/assets newer).
 By hand (opens http://localhost:8000):
 ```powershell
 python serve.py --csv arsenic_concentrations_predictor_data.csv
@@ -125,9 +126,8 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
 ## Gotchas
 - **Flowchart path.** `build_report.py` imports `Documentations/flowchart.py`; if it moves, the flowchart
   is left EMPTY (warning). Each build writes `flowchart.svg` next to `report.html`.
-- **Optional packages.** Without `reverse_geocoder`/`pycountry` the run still finishes (verified
-  2026-10-24), but the map has no area names and the by-country table is empty ("All 0 countries").
-  Keep every new use of them behind a `try: import ... except ImportError`.
+- **Optional packages.** Without `reverse_geocoder`/`pycountry` the run finishes, but with no area names and
+  an empty country table. Keep every new use of them behind `try: import ... except ImportError`.
 - Script defaults differ from the documented run: `well_risk_rf.py` defaults `--trees 500 --blocks 20`;
   `serve.py` and README use `--trees 100 --blocks 100`. Say which settings produced any number you quote.
 - `reverse_geocoder` lookup runs up to 3 times per run (map, country table, PH comparison). Slow, not wrong.

@@ -20,6 +20,16 @@ def _read(root, rel):
     return path.read_text(encoding="utf-8")
 
 
+def page_is_stale(page, root):
+    """True when the built page is missing or older than report_template.html or any assets/ file."""
+    page, root = pathlib.Path(page), pathlib.Path(root)
+    if not page.is_file():
+        return True
+    sources = [root / "report_template.html"] + [p for p in (root / "assets").rglob("*") if p.is_file()]
+    newest = max((p.stat().st_mtime for p in sources if p.is_file()), default=0)
+    return newest > page.stat().st_mtime
+
+
 def inline_assets(html, root):
     """Replace asset links with their file contents. `root` is the folder that holds assets/."""
     def style(m):

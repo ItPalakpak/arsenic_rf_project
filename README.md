@@ -59,6 +59,11 @@ Double-click **`start_server.bat`** (or pin a shortcut to it on your desktop). I
 
 Close its window (or press Ctrl+C in it) to stop the server.
 
+When the server starts, it checks whether the page design (`report_template.html` or `assets/`)
+changed since `report.html` was built. If so, it rebuilds the page from your last `results.json`
+in a few seconds: no retraining and no new history entry. If that rebuild fails, the window shows
+a WARNING and the old page is served.
+
 If another program already uses port 8000 (for example EZQueue's backend), it is never stopped: the
 window shows a yellow WARNING and the report starts on the next free port (8010-8019) instead. Only a
 process that is `serve.py` *and* answers like this app is ever stopped.
