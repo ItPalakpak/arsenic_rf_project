@@ -1,0 +1,48 @@
+/*WHATIF*/(function(){var W=DATA&&DATA.whatif,box=document.getElementById('wi'),cap=document.getElementById('wicap'),sl=document.getElementById('wisl'),cut=DATA&&DATA.meta&&DATA.meta.best_f1_cutoff,V={},seq=0,t,src='',edited=false,PL=[],listed=false;
+if(!W){cap.textContent='Run the experiment once to turn on What if? (this page was built before it existed).';return}
+if(ARCH){cap.textContent='What if? always uses the latest model. Use "Back to latest" to try it.';return}
+var F=W.features,R=W.ranges;
+// sliders use step="any" so a map square's exact values are not snapped to a grid
+function dp(r){var s=(r[4]-r[0])/200;return s>=1?0:s>=.1?1:s>=.01?2:3}
+function fx(v,r){return (+v).toFixed(dp(r))}
+function name(f){return (FN[f]||f)+(f==='pH_subsoil'?' · values look like pH × 10':'')}
+sl.innerHTML=F.map(function(f){var r=R[f];return '<label class="wirow"><span class="top"><span>'+esc(name(f))+'</span><b></b></span><input type="range" min="'+r[0]+'" max="'+r[4]+'" step="any"><span class="small">typical '+fx(r[2],r)+' · most places '+fx(r[1],r)+' to '+fx(r[3],r)+'</span></label>'}).join('');
+var rows=[].slice.call(sl.children);
+function sync(){var odd=[];rows.forEach(function(row,i){var f=F[i],r=R[f],v=+row.querySelector('input').value,o=v<r[1]||v>r[3];V[f]=v;row.querySelector('b').textContent=fx(v,r);row.classList.toggle('out',o);if(o)odd.push(FN[f]||f)});
+document.getElementById('wiwarn').textContent=odd.length?'Unusual value for: '+odd.join(', ')+'. Few or no real places look like this, so the model is guessing.':''}
+function show(s){document.getElementById('wiscore').textContent=s.toFixed(2);document.getElementById('wifill').style.width=(s*100)+'%';
+document.getElementById('wiread').textContent=s>=cut?'Above the cutoff ('+cut+'): the model would put a place like this on the "test first" list.':'Below the cutoff ('+cut+'): the model would not put a place like this on the "test first" list.'}
+function fail(msg){box.classList.add('off');cap.textContent=msg;placeMap()}
+// wait until the slider rests, and ignore answers to older requests
+function ask(){clearTimeout(t);t=setTimeout(function(){var my=++seq;
+fetch('/predict',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify(V)}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){if(my!==seq)return;
+if(x[0]!==200)return fail(x[1].error||'Prediction failed.');
+if(box.classList.contains('off')){box.classList.remove('off');placeMap()}cap.textContent='Move a slider or click a square on the map. The score updates as you go. A red value means few real places look like that.';show(x[1].score);if(!listed){listed=true;list()}
+}).catch(function(){if(my===seq)fail('What if? needs the local server: run python serve.py, then open http://localhost:8000.')})},150)}
+function set(vals){rows.forEach(function(row,i){row.querySelector('input').value=vals[i]});sync();ask()}
+sl.addEventListener('input',function(){edited=true;sync();ask()});
+document.getElementById('wicut').style.left=(cut*100)+'%';
+document.getElementById('wireset').onclick=function(){set(F.map(function(f){return R[f][2]}));src='';edited=false;document.getElementById('wimap').textContent=''};
+// where the slider values came from, saved with the prediction
+function origin(){return src?src+(edited?' (changed)':''):(edited?'custom values':'typical values')}
+var lt=document.getElementById('wiltbl'),D='—';
+function list(){fetch('/predictions',{cache:'no-store'}).then(function(r){return r.json()}).then(function(L){PL=L;
+var lc=document.getElementById('wilcap'),csv=document.getElementById('wicsv');document.getElementById('wilist').classList.remove('off');
+if(!L.length){lc.textContent='Nothing saved yet. Set the sliders, add a note, and click "Save this prediction".';lt.classList.add('off');csv.classList.add('off');return}
+lc.textContent=L.length+' saved, newest first. "Load" puts the values back into the sliders. The live score always uses the latest model, so it can differ from the saved score after a new run.';
+lt.classList.remove('off');csv.classList.remove('off');
+lt.innerHTML='<table><thead><tr><th>Saved</th><th>Note</th><th>Starting point</th><th class="n">Score</th><th>Cutoff</th><th>Run</th><th></th></tr></thead><tbody>'+L.map(function(p,i){
+return '<tr><td>'+esc(p.saved_at)+'</td><td>'+esc(p.note||D)+'</td><td>'+esc(p.source||D)+'</td><td class="n">'+p.score.toFixed(2)+'</td><td>'+(p.above_cutoff==null?D:(p.above_cutoff?'above ':'below ')+p.cutoff)+'</td><td>'+esc(p.run_id||D)+'</td><td><button class="btn" type="button" data-p="'+i+'">Load</button></td></tr>'}).join('')+'</tbody></table>'
+}).catch(function(){document.getElementById('wilcap').textContent='Could not read saved predictions. Is serve.py still running?'})}
+lt.addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var p=PL[+b.dataset.p];
+set(F.map(function(f){return p.values[f]!=null?p.values[f]:R[f][2]}));src=p.source||'saved prediction';edited=false;
+document.getElementById('wimap').textContent='';document.getElementById('whatif').scrollIntoView({behavior:RM?'auto':'smooth'})});
+document.getElementById('wisave').onclick=function(){var b=this,st=document.getElementById('wisaved'),nt=document.getElementById('winote');b.disabled=true;st.textContent='Saving…';
+fetch('/predictions',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({values:V,note:nt.value,source:origin()})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){b.disabled=false;
+if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}st.textContent='Saved (score '+x[1].score.toFixed(2)+').';nt.value='';list()
+}).catch(function(){b.disabled=false;st.textContent='Save failed. Is serve.py still running?'})};
+if(W.cells.length===C.length)mp.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r||box.classList.contains('off'))return;
+var i=+r.dataset.i,c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;
+var here=document.getElementById('mapbox').parentElement.id==='mapslot-wi';
+document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')});
+set(F.map(function(f){return R[f][2]}))})();/*/WHATIF*/

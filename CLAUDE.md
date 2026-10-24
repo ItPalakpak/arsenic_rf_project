@@ -31,7 +31,9 @@ run_settings.py        checks page run settings: LIMITS, allowed_features(csv he
 predictions.jsonl      Rex's saved predictions, append-only (user data: never overwrite or delete)
 runs/<YYYY-MM-DD_HHMMSS>/   saved runs: results.json + report.html (generated, ~120 KB each)
 tests/                 unittest for runs, predict, whatif_payload, saved_predictions (temp folders only)
-report_template.html   page design with placeholders (do not delete)
+report_template.html   page markup with placeholders; links assets/ (do not delete)
+assets/report.css      all page CSS; assets/js/*.js page code, in load order (see the template's <script src>)
+inline.py              inline_assets(): build_report.py and serve.py copy assets/ into the page
 report.html            built page (generated)
 results.json           last run's output (generated, single-line JSON)
 ranked_wells.csv       rows sorted by spatial out-of-fold risk score (generated)
@@ -113,14 +115,14 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
 - Scores come from a class-balanced forest (they run high): show them against `best_f1_cutoff`, never as a %.
 - Data quality (needs Rex's review, UNVERIFIED): `pH_subsoil` is 18.5-89.7, so it looks like pH x 10;
   `twi` (median 124) may also be scaled. The page shows raw values and labels pH as "looks like pH x 10".
-- Template placeholders: `/*__DATA__*/.../*__END__*/` and `<!--FLOWCHART-->...<!--/FLOWCHART-->`.
-  `build_report.py` replaces them in the output only; the template keeps them.
+- Template placeholders: `/*__DATA__*/.../*__END__*/` (inline in the template) and `<!--FLOWCHART-->`;
+  `build_report.py` fills them in the output only. Edit CSS/JS in assets/, never in report.html.
+  JS files are classic scripts sharing globals (R, FN, esc, ARCH...): keep the load order; no ES modules (file://).
 - Report SPATIAL CV ("the honest number"); random CV is only the contrast. Seeds fixed (`random_state=0`).
 
 ## Gotchas
-- **Flowchart path.** `build_report.py` imports `flowchart` from `Documentations/` (fixed 2026-10-24).
-  If that file moves, the build prints a warning and leaves the flowchart EMPTY. Each build writes
-  `flowchart.svg` next to `report.html` (project root), not into `Documentations/`.
+- **Flowchart path.** `build_report.py` imports `Documentations/flowchart.py`; if it moves, the flowchart
+  is left EMPTY (warning). Each build writes `flowchart.svg` next to `report.html`.
 - **Optional packages.** Without `reverse_geocoder`/`pycountry` the run still finishes (verified
   2026-10-24), but the map has no area names and the by-country table is empty ("All 0 countries").
   Keep every new use of them behind a `try: import ... except ImportError`.
@@ -132,8 +134,7 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
   The data has no Philippine points; the PH comparison is context only.
 - `serve.py` runs commands with `cwd` = project folder. A relative `--csv` from another folder may
   pass the startup check but fail in the subprocess (UNVERIFIED).
-- `serve.py` binds 127.0.0.1, checks the Host header and requires `X-Requested-With: report` on POST.
-  Keep these checks if you touch it.
+- `serve.py` binds 127.0.0.1, checks Host and needs `X-Requested-With: report` on POST. Keep these checks.
 - Area names come from the nearest populated place; they can be wrong near borders and coasts.
 - `--use-coords` adds lat/lon as features and usually hurts spatial generalisation.
 
@@ -143,7 +144,6 @@ https://doi.org/10.25678/0001ZT (paper: Science 368(6493), 845-850).
 No license listed: private, educational use only. Never commit or redistribute the CSV; point to the DOI.
 
 ## Rules for Claude here
-- Do not overwrite `report.html`, `results.json`, `ranked_wells.csv` or the PNG with test runs.
-  Use a temp folder.
+- Do not overwrite `report.html`, `results.json`, `ranked_wells.csv` or the PNG with test runs (use a temp folder).
 - Do not delete `report_template.html` or the data CSVs.
 - Do not edit `philippine_studies.json` values without a source (DOI) from Rex.

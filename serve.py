@@ -9,7 +9,7 @@ runs well_risk_rf.py, then build_report.py, then reloads the page with new resul
 Standard library only. Binds to 127.0.0.1, so it is reachable only from your
 own computer. The button may send run settings; run_settings.py checks them and the
 command is built only from checked values, as a list (no shell).
-Keep serve.py, well_risk_rf.py, build_report.py, report_template.html and the
+Keep serve.py, well_risk_rf.py, build_report.py, report_template.html, assets/ and the
 CSV in the same folder.
 """
 import argparse
@@ -22,6 +22,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import inline
 import predict
 import run_settings
 import runs
@@ -125,9 +126,11 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, '{"error":"bad host"}')
         if self.path in ("/", "/report.html"):
             page = HERE / "report.html"
-            if not page.exists():
-                page = HERE / "report_template.html"
-            return self._send(200, page.read_bytes(), "text/html")
+            if page.exists():
+                return self._send(200, page.read_bytes(), "text/html")
+            # before the first run (e.g. a fresh clone) show the template, with its assets/ inlined
+            tpl = (HERE / "report_template.html").read_text(encoding="utf-8")
+            return self._send(200, inline.inline_assets(tpl, HERE), "text/html")
         if self.path == "/status":
             return self._send(200, json.dumps(snapshot()))
         if self.path == "/settings":

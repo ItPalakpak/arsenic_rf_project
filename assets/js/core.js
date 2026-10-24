@@ -1,0 +1,3 @@
+var R=document.documentElement,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+var FL={"ROC-AUC":"Ranking skill (ROC-AUC)","PR-AUC":"Unsafe-near-top score (PR-AUC)","Precision @ top 10%":"Hit rate in riskiest 10%","Recall @ top 20%":"Unsafe found in riskiest 20%"};
+var FN={twi:"Ground wetness (TWI)",fluvisols:"River-deposit soils",pet:"Potential evaporation (PET)",aet:"Actual evaporation (AET)",pH_subsoil:"Subsoil acidity (pH)",aridity:"Dryness index (aridity)",precip:"Rainfall",sand_subsoil:"Sand in subsoil",clay_topsoil:"Clay in topsoil",alpha_Priestley_Taylor:"Evaporation ratio (α)",temp:"Temperature"};

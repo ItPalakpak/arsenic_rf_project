@@ -1,0 +1,89 @@
+function bar(l,v,max,cls,txt){return '<div class="row"><span>'+l+'</span><div class="track"><div class="fill '+(cls||'')+'" style="width:'+(v/max*100)+'%"></div></div><span>'+txt+'</span></div>'}
+var H=(DATA&&DATA.hist)||[["0–1",22522],["1–2",7727],["2–5",8665],["5–10",5287],["10–50",8147],["50–100",1756],["100+",2071]];
+// scale to the tallest bar and colour bars from the run's threshold, since both change with run settings
+var hmax=Math.max.apply(0,H.map(function(h){return h[1]})),hthr=(DATA&&DATA.meta&&DATA.meta.threshold)||10;
+document.getElementById('hist').innerHTML=H.map(function(h){return bar(h[0].replace(/[-–]/,' to '),h[1],hmax,parseFloat(h[0])>=hthr?'':'b',h[1].toLocaleString())}).join('');
+var M=(DATA&&DATA.metrics)||[["ROC-AUC",.871,.716],["PR-AUC",.651,.331],["Precision @ top 10%",.738,.382],["Recall @ top 20%",.621,.377]];
+document.getElementById('met').innerHTML=M.map(function(m){return '<div class="pair">'+bar(FL[m[0]]||m[0],m[1],1,'b',m[1].toFixed(3))+bar('',m[2],1,'',m[2].toFixed(3))+'</div>'}).join('');
+var I=(DATA&&DATA.importance)||[["twi",.141],["fluvisols",.119],["pet",.102],["aet",.099],["pH_subsoil",.096],["aridity",.092],["precip",.088],["sand_subsoil",.085],["clay_topsoil",.085],["alpha_Priestley_Taylor",.051],["temp",.043]];
+// importances sum to 1, so fewer clues means longer bars: scale to the largest one
+var imax=Math.max.apply(0,I.map(function(i){return i[1]}));
+document.getElementById('imp').innerHTML=I.map(function(i){return bar(FN[i[0]]||i[0],i[1],imax,'',i[1].toFixed(3))}).join('');
+var C=(DATA&&DATA.cells)||[],AR=(DATA&&DATA.areas)||[],CD=(DATA&&DATA.meta&&DATA.meta.cell_deg)||10,thr=(DATA&&DATA.meta&&DATA.meta.threshold)||10,S=10;
+var mp=document.getElementById('map'),mx=Math.round(360/CD),my=Math.round(180/CD),s='';
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function vb(a,b,t,u){mp.setAttribute('viewBox',((a+180)/CD*S)+' '+((90-t)/CD*S)+' '+((b-a)/CD*S)+' '+((t-u)/CD*S))}
+for(var g=1;g<mx;g++)s+='<line x1="'+g*S+'" y1="0" x2="'+g*S+'" y2="'+my*S+'" stroke="var(--grid)"/>';
+for(g=1;g<my;g++)s+='<line x1="0" y1="'+g*S+'" x2="'+mx*S+'" y2="'+g*S+'" stroke="var(--grid)"/>';
+s+='<rect x="0" y="0" width="'+mx*S+'" height="'+my*S+'" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
+C.forEach(function(c,i){s+='<rect x="'+(c[0]*S+.5)+'" y="'+(c[1]*S+.5)+'" width="'+(S-1)+'" height="'+(S-1)+'" fill="var(--accent)" fill-opacity="'+(.12+.88*c[3])+'" stroke="var(--ink)" stroke-width=".5" stroke-opacity="'+(c[2]<5?.25:.9)+'" data-i="'+i+'"/>'});
+mp.innerHTML=s;
+var gxs=C.map(function(c){return c[0]}),gys=C.map(function(c){return c[1]});
+var W=C.length?[Math.max(-180,Math.min.apply(0,gxs)*CD-180-CD),Math.min(180,(Math.max.apply(0,gxs)+1)*CD-180+CD),Math.min(90,90-Math.min.apply(0,gys)*CD+CD),Math.max(-90,90-(Math.max.apply(0,gys)+1)*CD-CD)]:[-180,180,90,-90];
+var V=[['World',W],['Americas',[-170,-30,72,-45]],['Europe and Africa',[-25,65,72,-40]],['South and East Asia',[60,150,55,-12]],['Oceania',[110,180,5,-48]]];
+var vw=document.getElementById('views');
+vw.innerHTML=V.map(function(v,i){return '<button class="toggle" type="button" data-v="'+i+'">'+v[0]+'</button>'}).join('');
+function setView(i){vb.apply(0,V[i][1]);[].forEach.call(vw.children,function(b,j){b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)})}
+vw.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setView(+b.dataset.v)});
+setView(0);
+document.getElementById('mapcap').textContent='Each square is '+CD+'° × '+CD+'° (about '+Math.round(CD*111)+' km across). A stronger color means a larger share of its measured locations were over '+thr+' µg/L. A faint outline means fewer than 5 measurements, so treat it with care. Area names come from the nearest populated place and can be off near borders and coasts. Hover or tap a square for details, or use the buttons to zoom.';
+document.getElementById('mapleg').innerHTML=[0,25,50,75,100].map(function(p){return '<span><i style="background:var(--accent);opacity:'+(.12+.88*p/100)+'"></i>'+p+'% over the limit</span>'}).join('');
+var tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
+var cur=null;
+function hide(){tip.style.display='none';if(cur){cur.classList.remove('on');cur=null}}
+function fm(v){return v>=100?Math.round(v):v>=10?v.toFixed(1):v.toFixed(2)}
+function show(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r){hide();return}
+if(cur!==r){if(cur)cur.classList.remove('on');cur=r;r.classList.add('on')}
+var c=C[r.dataset.i],lo=c[0]*CD-180,la=90-c[1]*CD,nm=AR[c[6]];
+tip.innerHTML=(nm?'<strong>'+esc(nm)+'</strong>'+(c[7]?'<span>+ '+c[7]+' nearby area'+(c[7]>1?'s':'')+'</span><br>':''):'')+'<b>'+Math.round(c[3]*100)+'%</b> over the limit<br>'+c[2].toLocaleString()+' measurements'+(c[2]<5?' (few, so less reliable)':'')+'<br>median '+fm(c[4])+' · highest '+fm(c[5])+' µg/L<br><span>lon '+lo+'° to '+(lo+CD)+'° · lat '+(la-CD)+'° to '+la+'°</span>';
+tip.style.display='block';var w=tip.offsetWidth,h=tip.offsetHeight,x=e.clientX+14,y=e.clientY+14;
+if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+mp.addEventListener('pointermove',show);mp.addEventListener('pointerdown',show);mp.addEventListener('pointerleave',hide);
+var HS=(DATA&&DATA.hotspots)||[],hotEl=document.getElementById('hot');
+document.getElementById('hotcap').textContent=HS.length?'Named areas with at least '+((DATA.meta&&DATA.meta.min_n)||30)+' measurements, ranked by the share over '+thr+' µg/L. Hover or tap a row to outline its squares on the map; press Enter or click to zoom to it. Shares describe grid-cell areas, not individual wells, and area names are approximate.':'The area ranking needs the optional reverse_geocoder and pycountry packages.';
+hotEl.innerHTML=HS.map(function(h,i){return '<div class="hr" role="listitem" tabindex="0" data-r="'+i+'"><span class="k">'+(i+1)+'</span><span><b>'+esc(h[0])+'</b><br><span class="small">'+h[1].toLocaleString()+' measurements · median '+fm(h[3])+' · highest '+fm(h[4])+' µg/L</span></span><div class="track"><div class="fill" style="width:'+h[2]*100+'%"></div></div><span>'+Math.round(h[2]*100)+'%</span></div>'}).join('');
+function cellsOf(i){var ix=AR.indexOf(HS[i][0]);return C.filter(function(c){return c[6]===ix})}
+function hl(i){var ix=i==null?-2:AR.indexOf(HS[i][0]);[].forEach.call(mp.querySelectorAll('rect[data-i]'),function(r){r.classList.toggle('hot',C[r.dataset.i][6]===ix)})}
+function zoomTo(i){var a=cellsOf(i);if(!a.length)return;var xs=a.map(function(c){return c[0]}),ys=a.map(function(c){return c[1]});
+var x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs)+1,y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys)+1;
+var cx=(x0+x1)/2*CD-180,cy=90-(y0+y1)/2*CD,w=Math.max((x1-x0+6)*CD,(y1-y0+6)*CD*1.6,16*CD),h=w/1.6;
+vb(cx-w/2,cx+w/2,cy+h/2,cy-h/2);[].forEach.call(vw.children,function(b){b.classList.remove('on');b.setAttribute('aria-pressed','false')});mp.scrollIntoView({block:'center',behavior:RM?'auto':'smooth'})}
+function rowOf(e){return e.target.closest&&e.target.closest('.hr')}
+hotEl.addEventListener('mouseover',function(e){var r=rowOf(e);if(r)hl(+r.dataset.r)});
+hotEl.addEventListener('mouseleave',function(){hl(null)});
+hotEl.addEventListener('focusin',function(e){var r=rowOf(e);if(r)hl(+r.dataset.r)});
+hotEl.addEventListener('focusout',function(){hl(null)});
+hotEl.addEventListener('click',function(e){var r=rowOf(e);if(r){hl(+r.dataset.r);zoomTo(+r.dataset.r)}});
+hotEl.addEventListener('keydown',function(e){var r=rowOf(e);if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hl(+r.dataset.r);zoomTo(+r.dataset.r)}});
+var CT=(DATA&&DATA.countries)||[],cw=document.getElementById('cwrap');
+function pc(v){return v==null?'\u2014':Math.round(v*100)+'%'}
+if(!CT.length){cw.style.display='none'}else{
+var cols=['COUNTRY','LOCATIONS','OVER LIMIT','MEDIAN (\u00b5g/L)','HIGHEST (\u00b5g/L)','GROUNDWATER USE, RURAL','GROUNDWATER USE, URBAN'],sk=1,sd=-1,ct=document.getElementById('ctbl');
+document.getElementById('ccap').textContent='All '+CT.length+' countries in the data set. Dimmed rows have fewer than 30 measurements, so their shares are unreliable. Groundwater use comes from the second data file (116 countries); a dash means the country is not in it. Click a column heading to sort.';
+var drawC=function(){var rows=CT.slice().sort(function(a,b){var x=a[sk],y=b[sk];if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*sd});
+ct.innerHTML='<table><thead><tr>'+cols.map(function(c,i){return '<th tabindex="0" class="'+(i?'n':'')+'" data-k="'+i+'" aria-sort="'+(i===sk?(sd>0?'ascending':'descending'):'none')+'">'+c+(i===sk?(sd>0?' \u25b2':' \u25bc'):'')+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r){return '<tr'+(r[1]<30?' class="dim"':'')+'><td>'+esc(r[0])+'</td><td class="n">'+r[1].toLocaleString()+'</td><td class="n">'+pc(r[2])+'</td><td class="n">'+fm(r[3])+'</td><td class="n">'+fm(r[4])+'</td><td class="n">'+pc(r[5])+'</td><td class="n">'+pc(r[6])+'</td></tr>'}).join('')+'</tbody></table>'};
+var sortBy=function(e){var h=e.target.closest&&e.target.closest('th');if(!h)return;var k=+h.dataset.k;if(k===sk)sd=-sd;else{sk=k;sd=k?-1:1}drawC();var n=ct.querySelector('th[data-k="'+k+'"]');if(n&&e.type==='keydown')n.focus()};
+ct.addEventListener('click',sortBy);ct.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();sortBy(e)}});
+drawC()}
+var PH=(DATA&&DATA.ph)||[],pw=document.getElementById('phwrap');
+if(!PH.length){pw.style.display='none'}else{
+var gp=Math.round(((DATA.meta&&DATA.meta.positive_rate)||0)*100),dk=PH.map(function(p){return p.nearest_km}),mn=Math.min.apply(0,dk),mxk=Math.max.apply(0,dk),rk=PH[0].within.km;
+document.getElementById('phcap').textContent='Local well studies in the Philippines, set beside the closest data in this data set. The data set itself has no Philippine locations.';
+document.getElementById('ph').innerHTML=PH.map(function(p){
+var rep=p.reports.map(function(r){return '<p><b>'+(Math.round(r[1]*1000)/10)+'%</b> '+esc(r[2])+' <span class="small">('+esc(r[0])+')</span></p>'}).join('');
+var w=p.within,wt=w.n?'<b>'+Math.round(w.share*100)+'%</b> of '+w.n+' locations within '+w.km.toLocaleString()+' km were over '+thr+' µg/L <span class="small">('+w.areas.map(esc).join('; ')+')</span>':'No data set locations within '+w.km.toLocaleString()+' km.';
+return '<div class="card"><h3>'+esc(p.label)+'</h3><p class="k">Local study</p>'+rep+'<p class="small">'+esc(p.source)+' · <a href="https://doi.org/'+p.doi+'">doi.org/'+p.doi+'</a></p><p class="k" style="margin-top:12px">Closest data in this set</p><p>Nearest location: <b>'+p.nearest_km.toLocaleString()+' km</b> away'+(p.nearest_area?' ('+esc(p.nearest_area)+')':'')+'</p><p>'+wt+'</p></div>'}).join('');
+document.getElementById('phnote').innerHTML='<h3>How to read this</h3><p>Across the whole data set, '+gp+'% of locations are over the limit. The closest data set locations to these study sites are '+mn.toLocaleString()+' to '+mxk.toLocaleString()+' km away, and only a handful lie within '+rk.toLocaleString()+' km, so their shares are unstable.</p>'+(DATA.ph_util?'<p>The groundwater-use file does list the Philippines: '+pc(DATA.ph_util[0])+' rural and '+pc(DATA.ph_util[1])+' urban.</p>':'')+'<p>The studies count wells (10 ppb is about 10 µg/L). The data set counts grid-cell areas, and the sampling differs, so the numbers are not directly comparable.</p><p>This shows where local studies report high shares while the data set has almost no data. It is not a test of the model. A real test needs Philippine measurements together with the 11 predictor layers at those sites.</p>'}
+if(DATA&&DATA.meta){var N=document.querySelectorAll('.stat .n'),m=DATA.meta;N[0].textContent=m.rows.toLocaleString();N[1].textContent=(m.positive_rate*100).toFixed(1)+'%';N[2].textContent=m.n_features;N[3].textContent=m.spatial_auc.toFixed(3);var cg=document.getElementById('cfg');if(cg)cg.textContent=m.trees+' trees, '+m.blocks+' regions';
+// numbers in the text that depend on the run; older runs without a key keep the text written in the template
+[].forEach.call(document.querySelectorAll('[data-m]'),function(e){var k=e.dataset.m,v=k==='pct'?Math.round(m.positive_rate*100):m[k];if(v!=null)e.textContent=v.toLocaleString()})}
+function pick(n){return M.filter(function(x){return x[0]===n})[0]||[n,0,0]}
+var br=(DATA&&DATA.meta)?DATA.meta.positive_rate:.191,o=function(v){return Math.round(v*100)};
+var A=pick('ROC-AUC'),P=pick('Precision @ top 10%'),Rc=pick('Recall @ top 20%');
+var T=['If you picked locations at random, about '+o(br)+' out of every 100 would be over the safe limit.',
+'If you tested only the 10% of locations the model ranks riskiest, about <b>'+o(P[2])+' out of every 100</b> would be over the limit, which is '+(P[2]/br).toFixed(1)+' times better than random. This is measured on regions the model had not seen.',
+'Testing the riskiest 20% would find about <b>'+o(Rc[2])+'%</b> of all unsafe locations.',
+'Ranking skill (ROC-AUC) of '+A[2].toFixed(2)+' means that, given one unsafe and one safe location, the model scores the unsafe one higher about '+o(A[2])+' times out of 100. A coin flip would score 50.',
+'On the easy test (random split) the same model looks much better: '+o(P[1])+' out of 100 in the top 10%. That flatters it, because nearby places are alike and the model partly remembers its neighbours. The fair test on unseen regions is the one to trust.'];
+document.getElementById('plain').innerHTML=T.map(function(t){return '<p>'+t+'</p>'}).join('');
+document.getElementById('sum').innerHTML='<b>What we found.</b> Testing the riskiest 10% of places picked by the model would be over the limit for about '+o(P[2])+' in every 100, against '+o(br)+' in 100 by chance, even in regions it had never seen.';

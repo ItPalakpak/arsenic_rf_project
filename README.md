@@ -109,7 +109,9 @@ Leave out `--archive runs` if you do not want this run saved to the history.
 | runs/ | Saved runs, one folder each (created on first use) |
 | tests/ | Tests for run history, what-if and saved predictions (standard library unittest) |
 | Documentations/flowchart.py / .svg / .png / .pdf | The pipeline flowchart and its generator |
-| report_template.html | The page design (do not delete: it is the template) |
+| report_template.html | The page markup (do not delete: it is the template) |
+| assets/report.css, assets/js/*.js | The page's styles and code; build_report.py copies them into report.html |
+| inline.py | Puts the assets/ files into the page, so report.html stays one self-contained file |
 | report.html | Built page, from a previous run |
 | results.json | Output of the last run |
 | arsenic_concentrations_predictor_data.csv | Input data (see below) |

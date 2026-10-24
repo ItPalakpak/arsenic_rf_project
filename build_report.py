@@ -6,13 +6,16 @@ Inject the results of well_risk_rf.py into the HTML report.
   python build_report.py --results results.json --template report_template.html --out report.html
 
 Open report.html in any browser. It is fully self-contained (works offline,
-apart from the Google Fonts, which fall back to system fonts).
+apart from the Google Fonts, which fall back to system fonts): the CSS and JS that the
+template links from assets/ are copied into it.
 The template keeps its placeholder, so you can re-run this as often as you like.
 """
 import argparse
 import json
 import pathlib
 import re
+
+import inline
 
 a = argparse.ArgumentParser()
 a.add_argument("--results", default="results.json")
@@ -23,6 +26,7 @@ args = a.parse_args()
 
 data = json.loads(pathlib.Path(args.results).read_text())
 html = pathlib.Path(args.template).read_text(encoding="utf-8")
+html = inline.inline_assets(html, pathlib.Path(args.template).resolve().parent)
 
 pattern = re.compile(r"/\*__DATA__\*/.*?/\*__END__\*/", re.S)
 if not pattern.search(html):
