@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""
+Inject the results of well_risk_rf.py into the HTML report.
+
+  python well_risk_rf.py ... --export-json results.json
+  python build_report.py --results results.json --template report_template.html --out report.html
+
+Open report.html in any browser. It is fully self-contained (works offline,
+apart from the Google Fonts, which fall back to system fonts).
+The template keeps its placeholder, so you can re-run this as often as you like.
+"""
+import argparse
+import json
+import pathlib
+import re
+
+a = argparse.ArgumentParser()
+a.add_argument("--results", default="results.json")
+a.add_argument("--template", default="report_template.html")
+a.add_argument("--out", default="report.html")
+a.add_argument("--archive", default=None, help="also save this run to the history folder, e.g. runs")
+args = a.parse_args()
+
+data = json.loads(pathlib.Path(args.results).read_text())
+html = pathlib.Path(args.template).read_text(encoding="utf-8")
+
+pattern = re.compile(r"/\*__DATA__\*/.*?/\*__END__\*/", re.S)
+if not pattern.search(html):
+    raise SystemExit("Placeholder /*__DATA__*/.../*__END__*/ not found in the template.")
+
+# redraw the flowchart so it matches this run (trees, regions, rows); also save a document-ready SVG
+try:
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "Documentations"))
+    import flowchart
+    meta = data["meta"]
+    html = re.sub(r"<!--FLOWCHART-->.*?<!--/FLOWCHART-->", lambda m: "<!--FLOWCHART-->" + flowchart.make_svg(meta, "css") + "<!--/FLOWCHART-->", html, flags=re.S)
+    pathlib.Path(args.out).with_name("flowchart.svg").write_text(flowchart.make_svg(meta, "light"), encoding="utf-8")
+except ImportError as e:
+    print(f"Warning: flowchart not redrawn ({e}); expected Documentations/flowchart.py")
+
+payload = "/*__DATA__*/" + json.dumps(data, separators=(",", ":")) + "/*__END__*/"
+html = pattern.sub(lambda m: payload, html)  # lambda avoids regex escape surprises
+pathlib.Path(args.out).write_text(html, encoding="utf-8")
+print(f"Wrote {args.out}: {data['meta']['rows']:,} rows, spatial ROC-AUC {data['meta']['spatial_auc']:.3f}")
+
+if args.archive:
+    import runs
+    print(f"Saved run to {runs.archive(args.archive, args.results, args.out)}")

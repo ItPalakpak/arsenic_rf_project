@@ -1,0 +1,131 @@
+# Arsenic risk map: random forest experiment
+
+Predicts whether groundwater arsenic exceeds the WHO limit (10 ug/L) and compares
+a naive random split with a spatial split. A button in the HTML page re-runs the
+whole pipeline.
+
+## Setup (once)
+Needs Python 3.9 or newer.
+
+    python -m venv .venv
+    # Windows:      .venv\Scripts\activate
+    # macOS/Linux:  source .venv/bin/activate
+    pip install -r requirements.txt
+
+## Map area names (optional)
+`pip install -r requirements.txt` also installs `reverse_geocoder` and `pycountry`, which add
+area names to the map hover box. The lookup is offline (nearest populated place), so names can
+be off near borders and coasts. Without them the map still works, with coordinates only.
+Use `--cell-deg 3` on `well_risk_rf.py` for a coarser map (default 2 degrees).
+The same packages power the ranked "Highest-risk areas" list under the map. Use `--min-n 50` to
+require more measurements per area (default 30).
+
+## Flowchart
+The Method section of the page shows the full pipeline as a flowchart, with buttons to download it as
+SVG (sharp at any size) or PNG. Ready-made copies are `Documentations/flowchart.svg`, `.png` and `.pdf`.
+`Documentations/flowchart.py` redraws it from `results.json` (trees, regions, folds, rows), and `build_report.py`
+runs it automatically, so the chart always matches your last run. Each build also writes a fresh `flowchart.svg`
+next to `report.html`. The download buttons work in the local page only.
+
+## By-country table
+The page's sortable "By country" table joins the results with `groundwater_utilization_by_country.csv`
+(the second file from the Eawag package; same license note as the main data). Pass `--util PATH` to use
+another file. Country names are matched automatically; countries missing from that file show a dash.
+
+## Philippine comparison
+`philippine_studies.json` lists local well studies (location, reported shares, source). The page
+shows them beside the closest locations in the data set. To add a study, copy an entry and fill in
+its coordinates and reported shares. This is context only, not a test of the model.
+
+## Page layout
+A sidebar splits the page into the **Report** (Overview to People, one scrolling page for reading,
+presenting and printing) and the **Lab** (What if?, Run history, Run experiment). Each has its own
+link, e.g. `http://localhost:8000/#/whatif` or `#/report/method`, so Back/Forward and bookmarks work.
+On screens narrower than 1000 px the sidebar opens from the "Menu" button. Printing prints the Report only.
+The status bar under the top strip shows the run you are looking at (AUC, date, settings, locations used)
+and the server state: Ready, Running, New results ready (with Reload), Last run failed, or Offline.
+The world map appears inside What if? (click a square to load it) and moves back to Data in the Report.
+
+**Themes.** The "Theme" button opens a panel with a mode (Auto follows your computer, or Light / Dark)
+and eight color themes from the Draftline design system: Paper, Blueprint, Moss, Rosewood, Graphite,
+Iris, Ocean and Citrus. Your choice is saved in this browser only. Printing always uses Paper light,
+so the printout stays readable whatever theme you use on screen.
+
+## Run with the button
+    python serve.py --csv arsenic_concentrations_predictor_data.csv
+
+Your browser opens http://localhost:8000. Click "Run experiment". The log streams
+in the page, then it reloads with new results. Stop the server with Ctrl+C.
+Options: --trees 300  --blocks 100  --port 8000  --no-browser (these become the page's defaults)
+
+Open "Run settings" under the button to change a run from the page: trees (10-300), regions (10-300),
+threshold (1-100 µg/L) and which of the 51 clues to use. The server checks every value and refuses a
+run with bad settings. The form opens with the settings of the latest run. More trees means a bigger
+model (about 0.19 MB per tree) and a longer run. Scores are only comparable between runs with the
+same threshold.
+
+## Run history
+Every run started with the button is saved to `runs/<date_time>/` (results.json + report.html,
+about 120 KB per run). The first time serve.py starts, it also saves your existing results as
+the first entry. The "Run history" section of the page lists the saved runs: pick two to compare
+their settings, scores and clue importance, or open a saved run's full page. History works only
+through serve.py. To remove a run, move its folder out of `runs/`.
+
+## What if?
+Each button run also saves the final model to `model.joblib` (about 19 MB with 100 trees; only
+the latest is kept). The page's "What if?" section has one slider per clue: move them, or click a
+square on the map to load that area's typical values, and the risk score updates right away.
+Compare the score with the red cutoff line: the model weights safe and unsafe places equally, so
+its scores run high and are not a % chance. A red slider value means few real places look like that.
+What if? works only through serve.py, and only on the latest page (not on saved runs).
+
+To keep a prediction, type a note and click "Save this prediction". Saved predictions are listed
+under the sliders (newest first) with their score, the cutoff and the run whose model made them;
+"Load" puts the values back into the sliders, and "Download CSV" exports them all for Excel.
+They are stored in `predictions.jsonl` (one line each). To remove one, delete its line in that file.
+
+## Run without the server (same result)
+    python well_risk_rf.py --csv arsenic_concentrations_predictor_data.csv --lat Latitude --lon Longitude --target As_ppb --missing -9999 --blocks 100 --trees 100 --export-json results.json --model model.joblib --features pet precip aridity temp aet alpha_Priestley_Taylor twi clay_topsoil pH_subsoil sand_subsoil fluvisols
+    python build_report.py --results results.json --template report_template.html --out report.html --archive runs
+
+Then open report.html in a browser. (The button and the history work only via serve.py.)
+Leave out `--archive runs` if you do not want this run saved to the history.
+
+## Tests
+    python -m unittest discover tests
+
+## Files
+| File | Purpose |
+|---|---|
+| serve.py | Local server; the page's button runs the pipeline through it |
+| well_risk_rf.py | Trains the random forest, runs random and spatial CV, writes results.json |
+| build_report.py | Injects results.json into the HTML template; `--archive runs` saves the run |
+| runs.py | Saves, lists and finds runs in the history |
+| predict.py | Loads model.joblib and scores one location for "What if?" |
+| model.joblib | Final model from the last run (generated) |
+| saved_predictions.py | Saves, lists and exports saved what-if predictions |
+| run_settings.py | Checks run settings sent by the page before a run starts |
+| predictions.jsonl | Your saved predictions (created on first save) |
+| runs/ | Saved runs, one folder each (created on first use) |
+| tests/ | Tests for run history, what-if and saved predictions (standard library unittest) |
+| Documentations/flowchart.py / .svg / .png / .pdf | The pipeline flowchart and its generator |
+| report_template.html | The page design (do not delete: it is the template) |
+| report.html | Built page, from a previous run |
+| results.json | Output of the last run |
+| arsenic_concentrations_predictor_data.csv | Input data (see below) |
+| groundwater_utilization_by_country.csv | Groundwater use by country (joined into the by-country table) |
+| philippine_studies.json | Local studies used in the Philippine comparison (editable) |
+| presentation_script.html | Speaker script and Q&A cheat sheet |
+| requirements.txt | Python packages |
+
+## Notes
+- The full run (100 trees, 5-fold, two CV schemes) takes a few minutes. Fewer trees is faster.
+- The CSV has 15 corrupted lines; the script skips them automatically.
+- Rows are grid-cell aggregates, not individual wells. The data has no Philippine points.
+
+## Data source and license
+Podgorski, J., & Berg, M. (2020). Data for: Global threat of arsenic in groundwater
+(Version 1.0). Eawag. https://doi.org/10.25678/0001ZT
+Paper: Science 368(6493), 845-850.
+The repository lists no license, so the data is used for private, educational purposes
+only. Do not redistribute the CSV; point people to the DOI.

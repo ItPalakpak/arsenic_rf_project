@@ -1,0 +1,63 @@
+"""
+Run history: every finished run is saved as runs/<id>/results.json + report.html.
+
+build_report.py --archive runs   saves a run
+serve.py                         lists runs at /runs and serves one at /runs/<id>/
+"""
+import json
+import pathlib
+import re
+import shutil
+import time
+
+# ids are timestamps; the strict pattern also blocks paths like ../ from the browser
+RUN_ID = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{6}$")
+
+
+def new_id(t=None):
+    return time.strftime("%Y-%m-%d_%H%M%S", time.localtime(t))
+
+
+def archive(root, results, report, t=None):
+    """Copy one run's results.json and report.html into root/<id>/ and return that folder."""
+    d = pathlib.Path(root) / new_id(t)
+    d.mkdir(parents=True)  # fails loudly if two runs share the same second
+    shutil.copy2(results, d / "results.json")
+    shutil.copy2(report, d / "report.html")
+    return d
+
+
+def list_runs(root):
+    """Newest first: [{id, meta, metrics, importance}] for every saved run."""
+    root = pathlib.Path(root)
+    if not root.is_dir():
+        return []
+    out = []
+    for d in sorted(root.iterdir(), reverse=True):
+        f = d / "results.json"
+        if not (RUN_ID.match(d.name) and f.is_file()):
+            continue
+        try:
+            r = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as e:
+            print(f"Skipped run {d.name}: {e}")
+            continue
+        out.append({"id": d.name, "meta": r.get("meta", {}), "metrics": r.get("metrics", []),
+                    "importance": r.get("importance", [])})
+    return out
+
+
+def run_page(root, rid):
+    """Path to a saved run's report.html, or None for an unknown or malformed id."""
+    if not RUN_ID.match(rid or ""):
+        return None
+    p = pathlib.Path(root) / rid / "report.html"
+    return p if p.is_file() else None
+
+
+def seed(root, results, report):
+    """On first start, save the existing results as the first history entry, dated from the file."""
+    results, report = pathlib.Path(results), pathlib.Path(report)
+    if list_runs(root) or not (results.is_file() and report.is_file()):
+        return None
+    return archive(root, results, report, results.stat().st_mtime)

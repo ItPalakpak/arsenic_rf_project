@@ -1,0 +1,37 @@
+[
+  {
+    "label": "Guagua, Pampanga",
+    "lat": 14.966,
+    "lon": 120.633,
+    "wells": 101,
+    "reports": [
+      [
+        "Nov 2018 to Nov 2019",
+        0.387,
+        "of 101 wells had an average above 10 ppb"
+      ]
+    ],
+    "source": "Solis et al. (2020), Water 12(9), 2366",
+    "doi": "10.3390/w12092366"
+  },
+  {
+    "label": "Taal area, Batangas",
+    "lat": 14.002,
+    "lon": 120.993,
+    "wells": 26,
+    "reports": [
+      [
+        "2020",
+        0.8846,
+        "of 26 wells above 10 ppb (23 wells)"
+      ],
+      [
+        "2021",
+        0.7692,
+        "of 26 wells above 10 ppb (20 wells)"
+      ]
+    ],
+    "source": "Apostol, Valenzuela & Seposo (2022), Earth 3(1), 448-459",
+    "doi": "10.3390/earth3010027"
+  }
+]
