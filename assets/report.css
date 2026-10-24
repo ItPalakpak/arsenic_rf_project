@@ -133,6 +133,13 @@ ul.ref{margin:0;padding-left:18px}ul.ref li{margin-bottom:8px;max-width:80ch}
 .pv i::after{content:"";position:absolute;left:5px;bottom:7px;width:16px;height:7px;background:var(--a)}.pv i+i{border-left:2px solid var(--ink)}
 @media(max-width:440px){.tpal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* print always uses Paper light: browsers drop backgrounds, so dark themes would print light text on white */
+/* Report pages: Previous / Next under each section, and the "Show all on one page" switch */
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:clamp(28px,4vw,48px);padding-top:16px;border-top:2px solid var(--ink);font-size:.8rem}
+.pager span{color:var(--muted)}.pager .pnext{margin-left:auto}
+.pager a{font:600 .74rem/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;text-decoration:none;color:var(--ink);border:2px solid var(--ink);padding:10px 12px}
+.pager a:hover{background:var(--ink);color:var(--paper)}
+.sall{display:flex;gap:8px;align-items:center;padding:0 18px 8px;font-size:.76rem;color:var(--muted);cursor:pointer}.sall input{accent-color:var(--accent);margin:0}
+@media print{.pager,.sall{display:none!important}}
 @media print{:root:root:root:root{--paper:#fff;--ink:#201b17;--muted:#5a5349;--grid:transparent;--accent:#1547c5;--accent-ink:#fff;--tile:#fff;--bad:#c0283a;--ok:#176b3c;color-scheme:light}
 body{background:#fff}.stat,.stat .n,.stat .t{color:var(--ink)!important}.stat{background:#fff}pre.fx{background:#fff;color:var(--ink)}pre.fx b{color:var(--accent)}
 .fill,.leg i,.sdot{-webkit-print-color-adjust:exact;print-color-adjust:exact}/* bars are backgrounds, which print drops by default */}

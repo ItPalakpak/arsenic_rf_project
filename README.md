@@ -38,10 +38,15 @@ shows them beside the closest locations in the data set. To add a study, copy an
 its coordinates and reported shares. This is context only, not a test of the model.
 
 ## Page layout
-A sidebar splits the page into the **Report** (Overview to People, one scrolling page for reading,
-presenting and printing) and the **Lab** (What if?, Run history, Run experiment). Each has its own
-link, e.g. `http://localhost:8000/#/whatif` or `#/report/method`, so Back/Forward and bookmarks work.
-On screens narrower than 1000 px the sidebar opens from the "Menu" button. Printing prints the Report only.
+A sidebar splits the page into the **Report** (Overview to People) and the **Lab** (What if?, Run
+history, Run experiment). Each section has its own link, e.g. `http://localhost:8000/#/report/method`
+or `#/whatif`, so Back/Forward and bookmarks work. On screens narrower than 1000 px the sidebar opens
+from the "Menu" button.
+
+The Report shows one section at a time, like slides: use the **← Previous / Next →** buttons at the
+bottom, the sidebar, or the left/right arrow keys. Tick **"Show all on one page"** in the sidebar to read
+it as one long page instead (handy for Ctrl+F, which only searches what is on screen). Printing always
+prints the whole Report, whichever you use.
 The status bar under the top strip shows the run you are looking at (AUC, date, settings, locations used)
 and the server state: Ready, Running, New results ready (with Reload), Last run failed, or Offline.
 The world map appears inside What if? (click a square to load it) and moves back to Data in the Report.

@@ -72,7 +72,7 @@ Full run takes "a few minutes" (README; UNVERIFIED, not timed here).
 
 ## How to test
 - Unit tests (stdlib, nothing to install): `python -m unittest discover tests` (24 passing 2026-10-24).
-- Print check without new tools: `msedge --headless --print-to-pdf=<pdf> file:///<report.html>`.
+- Print check: `msedge --headless --print-to-pdf=<pdf> file:///<report.html>` (no `#` in the URL: it writes nothing).
 - Smoke test = synthetic demo data (verified 2026-10-24, ~12 s with 30 trees):
 ```powershell
 python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-json $env:TEMP\results.json
@@ -93,7 +93,8 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
   and a disabled Run button. Run ids must match `runs.RUN_ID`; that check is the path-traversal guard.
 - Page views: every `<section class="sheet">` has `data-view` (report | whatif | history | run); the
   /*VIEWS*/ router shows one view from `location.hash` (`#/report/<section id>`, `#/whatif`, ...). New
-  sections need a `data-view` and, for the Report, an `id` plus a sidebar link with `data-r`.
+  sections need a `data-view` and, for the Report, an `id` plus a sidebar link with `data-r`. The Report
+  shows one section (pager added by views.js) unless `#rall` "Show all" is on (localStorage arsenic-report-all).
   Charts must scale to their own data (no fixed max): run settings change the numbers.
   `placeMap()` moves the single `#mapbox` between `#mapslot-data` and `#mapslot-wi`; never copy the map.
   Status bar: /*RUN*/ polls /status (1.5 s running, 10 s idle, stops after 3 failures); "new results"
@@ -128,8 +129,7 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
   is left EMPTY (warning). Each build writes `flowchart.svg` next to `report.html`.
 - **Optional packages.** Without `reverse_geocoder`/`pycountry` the run finishes, but with no area names and
   an empty country table. Keep every new use of them behind `try: import ... except ImportError`.
-- Script defaults differ from the documented run: `well_risk_rf.py` defaults `--trees 500 --blocks 20`;
-  `serve.py` and README use `--trees 100 --blocks 100`. Say which settings produced any number you quote.
+- `well_risk_rf.py` defaults to 500 trees/20 blocks, serve.py to 100/100: say which settings gave a number.
 - `reverse_geocoder` lookup runs up to 3 times per run (map, country table, PH comparison). Slow, not wrong.
 - The CSV has 15 corrupted lines; `on_bad_lines="skip"` drops them. `-9999` means missing.
 - Rows are grid-cell aggregates, not individual wells, despite names like `ranked_wells.csv`.
