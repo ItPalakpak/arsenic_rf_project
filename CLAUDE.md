@@ -54,7 +54,9 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
-With the button (opens http://localhost:8000):
+One click: `start_server.bat` (stops only a process that runs serve.py AND answers /settings; if another
+app such as EZQueue's php holds the port it warns and uses 8010-8019). Test it with `-Port 8040 -NoBrowser`.
+By hand (opens http://localhost:8000):
 ```powershell
 python serve.py --csv arsenic_concentrations_predictor_data.csv
 ```
@@ -132,11 +134,9 @@ python well_risk_rf.py --demo --trees 30 --out $env:TEMP\ranked.csv --export-jso
 - The CSV has 15 corrupted lines; `on_bad_lines="skip"` drops them. `-9999` means missing.
 - Rows are grid-cell aggregates, not individual wells, despite names like `ranked_wells.csv`.
   The data has no Philippine points; the PH comparison is context only.
-- `serve.py` runs commands with `cwd` = project folder. A relative `--csv` from another folder may
-  pass the startup check but fail in the subprocess (UNVERIFIED).
+- `serve.py` runs commands with `cwd` = project folder; a relative `--csv` from elsewhere may fail (UNVERIFIED).
 - `serve.py` binds 127.0.0.1, checks Host and needs `X-Requested-With: report` on POST. Keep these checks.
-- Area names come from the nearest populated place; they can be wrong near borders and coasts.
-- `--use-coords` adds lat/lon as features and usually hurts spatial generalisation.
+- Area names come from the nearest populated place (wrong near borders/coasts). `--use-coords` hurts spatial CV.
 
 ## Data and license
 Podgorski, J., & Berg, M. (2020). Data for: Global threat of arsenic in groundwater. Eawag.

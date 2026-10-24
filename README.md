@@ -51,7 +51,19 @@ and eight color themes from the Draftline design system: Paper, Blueprint, Moss,
 Iris, Ocean and Citrus. Your choice is saved in this browser only. Printing always uses Paper light,
 so the printout stays readable whatever theme you use on screen.
 
-## Run with the button
+## Start or restart with one click
+Double-click **`start_server.bat`** (or pin a shortcut to it on your desktop). It:
+- stops this app's old `serve.py` if one is already running, then starts a fresh one (a restart);
+- uses the project's `.venv`, so there is nothing to activate;
+- opens your browser on the page.
+
+Close its window (or press Ctrl+C in it) to stop the server.
+
+If another program already uses port 8000 (for example EZQueue's backend), it is never stopped: the
+window shows a yellow WARNING and the report starts on the next free port (8010-8019) instead. Only a
+process that is `serve.py` *and* answers like this app is ever stopped.
+
+## Run with the button (by hand)
     python serve.py --csv arsenic_concentrations_predictor_data.csv
 
 Your browser opens http://localhost:8000. Click "Run experiment". The log streams
@@ -112,6 +124,7 @@ Leave out `--archive runs` if you do not want this run saved to the history.
 | report_template.html | The page markup (do not delete: it is the template) |
 | assets/report.css, assets/js/*.js | The page's styles and code; build_report.py copies them into report.html |
 | inline.py | Puts the assets/ files into the page, so report.html stays one self-contained file |
+| start_server.bat / start_server.ps1 | Double-click launcher: (re)starts serve.py safely |
 | report.html | Built page, from a previous run |
 | results.json | Output of the last run |
 | arsenic_concentrations_predictor_data.csv | Input data (see below) |
