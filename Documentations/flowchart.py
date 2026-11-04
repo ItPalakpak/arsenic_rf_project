@@ -16,7 +16,7 @@ from xml.sax.saxutils import escape as E
 SANS = "Arial, Helvetica, sans-serif"
 MONO = "'Courier New', monospace"
 CREAM = "#eee6d8"
-W, H, OY = 1240, 2250, 80
+W, H, OY = 1240, 2800, 80
 THEMES = {
     "css": dict(ink="var(--ink)", paper="var(--paper)", accent="var(--accent)", aink="var(--accent-ink)",
                 tile="var(--tile)", muted="var(--muted)", bg=None),
@@ -32,6 +32,7 @@ def make_svg(meta=None, theme="css"):
     trees, K, folds = m.get("trees", 100), m.get("blocks", 100), m.get("folds", 5)
     thr, nf = m.get("threshold", 10), m.get("n_features", 11)
     pos = round(m.get("positive_rate", 0.191) * 100)
+    cut = m.get("best_f1_cutoff", 0.19)
     ink, paper, acc = T["ink"], T["paper"], T["accent"]
     out = []
     add = out.append
@@ -123,7 +124,7 @@ def make_svg(meta=None, theme="css"):
     arrow([(cx, 210), (cx, 260)])
     dec(cx, 325, bw, 130, [("Row complete?", 15, True, ink), ("coordinates, arsenic value and", 12, False, T["muted"]), (f"all {nf} predictors present", 12, False, T["muted"])])
     arrow([(cx + bw / 2, 325), (710, 325)]); t(692, 316, "No", 12, True, ink)
-    proc(800, 325, 180, 60, "Discard row", "missing value (−9999)")
+    proc(800, 325, 180, 60, "Discard row", f"{raw - rows:,} rows (−9999 = missing)")
     arrow([(cx, 390), (cx, 440)]); t(cx + 10, 418, "Yes", 12, True, ink, "start")
     t(cx + 50, 418, f"{rows:,} rows kept", 12, False, T["muted"], "start")
     dec(cx, 505, bw, 130, [("Arsenic above", 15, True, ink), (f"{thr:g} µg/L?", 15, True, ink), ("(WHO guideline limit)", 12, False, T["muted"])])
@@ -146,44 +147,60 @@ def make_svg(meta=None, theme="css"):
     arrow([(cx, 840), (cx, 940)])
 
     # ---- phase 2
-    band(885, 1665, f"PHASE 2 · TRAIN AND TEST ({folds} ROUNDS)")
-    proc(cx, 975, bw, 70, f"Split by region ({folds}-fold)", "whole regions are held out")
-    note(975, ["Neighbouring places look alike, so a split by region is the",
-               "fair test. Comparison run: a random split, which flatters", "the scores (neighbours end up on both sides)."], cx + bw / 2)
+    band(885, 1965, f"PHASE 2 · TEST THE MODEL TWICE ({folds} ROUNDS EACH)")
+    proc(cx, 975, bw, 70, "Pick the next test", "A: random rows (comparison) · B: whole regions")
+    note(975, ["Test A splits rows at random: neighbours land on both",
+               "sides, so its scores look too good. Test B holds out",
+               "whole regions: the fair test. The report uses test B."], cx + bw / 2)
     arrow([(cx, 1010), (cx, 1055)])
-    proc(cx, 1090, bw, 70, f"Round k of {folds}", f"train on {folds - 1}/{folds} of regions · test on 1/{folds}")
+    proc(cx, 1090, bw, 70, f"Split into {folds} folds", f"A: random rows · B: {K // folds} regions per fold")
     arrow([(cx, 1125), (cx, 1170)])
-    proc(cx, 1205, bw, 70, f"Train Random Forest ({trees} trees)", "on the training regions only", key=True)
-    note(1205, ["Each tree learns from a bootstrap sample of the rows.",
+    proc(cx, 1205, bw, 70, f"Round k of {folds}", f"train on {folds - 1}/{folds} · test on the other 1/{folds}")
+    arrow([(cx, 1240), (cx, 1285)])
+    proc(cx, 1320, bw, 70, f"Train Random Forest ({trees} trees)", "on the training part only", key=True)
+    note(1320, ["Each tree learns from a bootstrap sample of the rows.",
                 "Each split sees a random subset of the predictors.",
                 "At least 3 locations per leaf. Class weights are balanced",
                 f"for the minority unsafe class ({pos}% of locations)."], cx + bw / 2)
-    arrow([(cx, 1240), (cx, 1285)])
-    proc(cx, 1320, bw, 70, "Score the held-out regions", "trees vote → risk score from 0 to 1", key=True)
-    note(1320, ["Every tree votes unsafe or safe.", "Risk score = share of trees that vote unsafe."], cx + bw / 2)
     arrow([(cx, 1355), (cx, 1400)])
-    dec(cx, 1465, bw, 130, [(f"All {folds} rounds", 15, True, ink), ("finished?", 15, True, ink)])
-    arrow([(cx - bw / 2, 1465), (205, 1465), (205, 1090), (cx - bw / 2, 1090)])
-    t(250, 1456, "No", 12, True, ink)
-    t(186, 1280, "next round", 12, False, T["muted"], "middle", extra='transform="rotate(-90 186 1280)"')
-    arrow([(cx, 1530), (cx, 1565)]); t(cx + 10, 1553, "Yes", 12, True, ink, "start")
-    proc(cx, 1600, bw, 70, "Collect out-of-fold risk scores", "one honest score per location")
-    note(1600, ["Each location is scored once, by a model that", "never saw its region."], cx + bw / 2)
-    arrow([(cx, 1635), (cx, 1735)])
+    proc(cx, 1435, bw, 70, "Score the held-out part", "average of the tree scores → 0 to 1", key=True)
+    note(1435, ["Each tree gives a score: the weighted share of unsafe",
+                "places in the leaf where the location lands.",
+                "Risk score = average of all tree scores. Not a % chance."], cx + bw / 2)
+    arrow([(cx, 1470), (cx, 1515)])
+    dec(cx, 1580, bw, 130, [(f"All {folds} rounds", 15, True, ink), ("finished?", 15, True, ink)])
+    arrow([(cx - bw / 2, 1580), (205, 1580), (205, 1205), (cx - bw / 2, 1205)])
+    t(250, 1571, "No", 12, True, ink)
+    t(186, 1395, "next round", 12, False, T["muted"], "middle", extra='transform="rotate(-90 186 1395)"')
+    arrow([(cx, 1645), (cx, 1680)]); t(cx + 10, 1668, "Yes", 12, True, ink, "start")
+    proc(cx, 1715, bw, 70, "Collect out-of-fold risk scores", "one score per location, per test")
+    note(1715, ["Each location is scored once, by a model that", "never saw it (test A) or its region (test B)."], cx + bw / 2)
+    arrow([(cx, 1750), (cx, 1795)])
+    dec(cx, 1860, bw, 130, [("Both tests", 15, True, ink), ("done?", 15, True, ink)])
+    arrow([(cx - bw / 2, 1860), (120, 1860), (120, 975), (cx - bw / 2, 975)])
+    t(250, 1851, "No", 12, True, ink)
+    t(101, 1420, "test B next", 12, False, T["muted"], "middle", extra='transform="rotate(-90 101 1420)"')
+    arrow([(cx, 1925), (cx, 2035)]); t(cx + 10, 1950, "Yes", 12, True, ink, "start")
 
     # ---- phase 3
-    band(1680, 2170, "PHASE 3 · EVALUATE AND REPORT")
-    proc(cx, 1775, bw, 80, "Measure performance", "ROC-AUC · PR-AUC · precision · recall · F1")
-    note(1775, ["ROC-AUC: ranking skill (0.5 = chance, 1 = perfect).", "PR-AUC: precision across all cut-offs.",
+    band(1980, 2690, "PHASE 3 · EVALUATE AND REPORT")
+    proc(cx, 2075, bw, 80, "Measure each test", "ROC-AUC · PR-AUC · precision · recall · F1")
+    note(2075, ["ROC-AUC: ranking skill (0.5 = chance, 1 = perfect).", "PR-AUC: precision across all cut-offs.",
                 "Precision and recall in the riskiest 10% and 20%.", "F1: at cut-off 0.5 and at the best cut-off."], cx + bw / 2)
-    arrow([(cx, 1815), (cx, 1855)])
-    proc(cx, 1890, bw, 70, "Fit the final model on all data", "→ feature importance")
-    note(1890, ["Importance shows which predictors the model relied on,", "not what causes arsenic."], cx + bw / 2)
-    arrow([(cx, 1925), (cx, 1965)])
-    data(cx, 2005, bw, 80, "Outputs", "ranked testing list · results file · report page")
-    note(2005, ["Report page: map, ranked areas, country table,", "Philippine comparison. Laboratory tests confirm."], cx + bw / 2 - 11)
-    arrow([(cx, 2045), (cx, 2083)])
-    term(cx, 2110, bw, 54, "END: where to test first")
+    arrow([(cx, 2115), (cx, 2155)])
+    proc(cx, 2190, bw, 70, "Compare test A with test B", "the gap = how much a random test overstates", key=True)
+    note(2190, ["Same model, same data, only the split differs.", "Test B is the number we report."], cx + bw / 2)
+    arrow([(cx, 2225), (cx, 2265)])
+    proc(cx, 2300, bw, 70, "Rank locations by test B score", "highest score = test first")
+    note(2300, [f"Best cut-off for F1 = {cut:g}: places above it", "go on the 'test first' side."], cx + bw / 2)
+    arrow([(cx, 2335), (cx, 2375)])
+    proc(cx, 2410, bw, 70, "Fit the final model on all data", "→ feature importance · saved model")
+    note(2410, ["Importance shows which predictors the model relied on,", "not what causes arsenic. The saved model powers What if?."], cx + bw / 2)
+    arrow([(cx, 2445), (cx, 2485)])
+    data(cx, 2525, bw, 80, "Outputs", "ranked testing list · results file · report page")
+    note(2525, ["Report page: map, ranked areas, country table,", "Philippine comparison. Laboratory tests confirm."], cx + bw / 2 - 11)
+    arrow([(cx, 2565), (cx, 2603)])
+    term(cx, 2630, bw, 54, "END: where to test first")
 
     add("</g></svg>")
     return "".join(out)
