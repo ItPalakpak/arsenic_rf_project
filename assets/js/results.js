@@ -6,7 +6,7 @@ if(M[0]&&M[0][3]!=null){$('met').classList.add('sd');$('met').innerHTML=M.map(fu
 $('plain').insertAdjacentHTML('beforeend','<p>The fair-test numbers are the average over '+m.repeats+' different region layouts; ± is how much they moved between layouts. A small spread means the result does not hang on one lucky layout.</p>')}
 if(m.f1_honest!=null)$('plain').insertAdjacentHTML('beforeend','<p>To call a place “test” or “skip”, a cutoff is needed. Picked while looking at the answers, the best cutoff gives an F1 of '+m.best_f1.toFixed(2)+'. Picked on the other rounds only, which is the honest way, F1 is <b>'+m.f1_honest.toFixed(2)+'</b>.</p>');
 var B=DATA.baselines;
-if(!B){hide('base')}else{$('base').innerHTML='<table><thead><tr><th>Model</th><th class="n">Ranking skill (ROC-AUC)</th><th class="n">PR-AUC</th><th class="n">Hit rate, riskiest 10%</th><th class="n">Unsafe found, riskiest 20%</th></tr></thead><tbody>'+
+if(!B){hide('base')}else{$('base').innerHTML='<table><thead><tr><th>Model</th><th class="n">ROC-AUC</th><th class="n">PR-AUC</th><th class="n">Hit rate, top 10%</th><th class="n">Found, top 20%</th></tr></thead><tbody>'+
 B.map(function(b){return '<tr'+(b[0]==='Random forest'?' class="on"':'')+'><td>'+esc(b[0])+'</td>'+b.slice(1).map(function(v){return '<td class="n">'+f3(v)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table>'}
 var G=DATA.budget;
 if(!G){$('bud').closest('.rbox').hidden=true}else{var tot=G[G.length-1][2],r=$('bud');

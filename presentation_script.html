@@ -93,7 +93,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div class="card stat"><div class="n">56,101</div><div class="t">locations used</div></div>
 <div class="card stat"><div class="n">11</div><div class="t">environmental clues</div></div>
 <div class="card stat"><div class="n">0.71</div><div class="t">honest score (ROC-AUC, region test)</div></div>
-<div class="card stat"><div class="n">2.2×</div><div class="t">better than random picking, top 10%</div></div>
+<div class="card stat"><div class="n">2.1×</div><div class="t">better than random picking, top 10%</div></div>
 </div>
 <h3 class="gh">Contents</h3>
 <ol class="toc">
@@ -112,7 +112,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 </ol>
 <div class="two">
 <div class="box"><h3>Delivering it</h3><p>Talk, do not read. Look at the slide, then at the audience. One idea per slide. Pause after each bridge line. Each member can take one or two slides.</p></div>
-<div class="box"><h3>Where the numbers come from</h3><p>All numbers are from the run of 24 Oct 2026: 100 trees, 100 regions, 5 rounds, limit 10 µg/L. If you re-run with other settings, the numbers change. Say which settings gave a number.</p></div>
+<div class="box"><h3>Where the numbers come from</h3><p>All numbers are from the run of 4 Nov 2026: 100 trees, 100 regions, 5 rounds, 5 region layouts, limit 10 µg/L. Region-test scores are the average over the 5 layouts, with their spread (±). If you re-run with other settings, the numbers change. Say which settings gave a number.</p></div>
 </div>
 <p class="small">If time runs short: cut slide 6 to its first three reasons and slide 7 to the single-tree comparison. Keep the problem, the target and the closing.</p>
 </section>
@@ -184,10 +184,10 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <p class="cue"><b>Point at</b>The three columns, then the closing.</p>
 <div class="say">
 <p>First, a single decision tree. Easy to read, but unstable. A small change in the data can grow a very different tree. A forest keeps the strength and averages out the instability. One person’s opinion versus a panel.</p>
-<p>Second, logistic regression. It assumes each clue pushes risk steadily up or down. It needs rescaled inputs and hand-made combination terms. It is a good baseline: a simple model to beat. In our test it came close, 0.69 against the forest’s 0.71.</p>
-<p>Third, gradient boosting. It builds trees one after another, each fixing the last one’s mistakes. It can be more accurate, but it needs more tuning and reacts more to noisy data. Random Forest is more dependable with default settings.</p>
-<p>One more point about testing. Neighbouring places have similar arsenic. If we test on random rows, the model sees the neighbours during training, and the score looks too good. So we test on whole regions the model never saw. With random rows, the score is 0.87. With unseen regions, it is 0.71. We report 0.71.</p>
-<p>To close: arsenic is invisible and costly to test for. Our Random Forest ranks places by risk. On regions it never saw, its top 10 percent had 42 unsafe places in every 100, against 19 for random picking. So testing can start where risk is highest. Thank you. We are ready for questions.</p>
+<p>Second, logistic regression. It assumes each clue pushes risk steadily up or down. It needs rescaled inputs and hand-made combination terms. It is a good baseline: a simple model to beat. On the same regions it scored 0.71 against the forest’s 0.73.</p>
+<p>Third, gradient boosting. It builds trees one after another, each fixing the last one’s mistakes. It can be more accurate, but it needs more tuning and reacts more to noisy data. In our test it tied with the forest: 0.73 each. So we do not claim the forest is the best model. We claim it is a solid, explainable choice that a stronger method only matches.</p>
+<p>One more point about testing. Neighbouring places have similar arsenic. If we test on random rows, the model sees the neighbours during training, and the score looks too good. So we test on whole regions the model never saw. With random rows, the score is 0.87. With unseen regions, it is 0.71, averaged over 5 different region layouts, give or take 0.01. We report 0.71.</p>
+<p>To close: arsenic is invisible and costly to test for. Our Random Forest ranks places by risk. On regions it never saw, its top 10 percent had 39 unsafe places in every 100, against 19 for random picking. So testing can start where risk is highest. Thank you. We are ready for questions.</p>
 </div>
 <p class="bridge"><b>Bridge</b>Q&amp;A: use Parts 9 and 10.</p></section>
 
@@ -200,9 +200,9 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Read the data.</b> The program reads the Eawag file: 56,179 rows. Each row has a location, a measured arsenic value and 51 possible clues. We use 11 of them.</li>
 <li><b>Clean it.</b> The file marks missing values as −9999. Any row missing a location, the arsenic value or one of the 11 clues is dropped. That removes 78 rows and leaves 56,101.</li>
 <li><b>Label it.</b> Above 10 µg/L becomes 1, unsafe. Everything else becomes 0, safe. Result: 10,727 unsafe (19.1%) and 45,374 safe.</li>
-<li><b>Make regions.</b> The program turns latitude and longitude into kilometres, then groups nearby places into 100 regions (K-means clustering). The location is used only for this. It is never a clue for the model.</li>
-<li><b>Test twice.</b> Test A splits the rows at random into 5 parts. Test B splits the 100 regions into 5 groups of 20. In each test, the model trains on 4 parts and scores the fifth, five times, so every place gets one score from a model that never saw it.</li>
-<li><b>Report.</b> It measures both tests, compares them, ranks places by the test B score, trains one final model on all the data, and writes the results file. A second script builds the web page from that file.</li>
+<li><b>Make regions.</b> The program puts every place on a globe, so distances are right everywhere, then groups nearby places into 100 regions (K-means clustering). It does this 5 times with different starting points, giving 5 region layouts. The location is used only for this. It is never a clue for the model.</li>
+<li><b>Test twice.</b> Test A splits the rows at random into 5 parts. Test B splits the 100 regions into 5 groups of 20. In each test, the model trains on 4 parts and scores the fifth, five times, so every place gets one score from a model that never saw it. Test B runs on all 5 layouts; we report the average and the spread.</li>
+<li><b>Report.</b> It measures both tests, compares them, tests three simpler models on the same regions, ranks places by the test B score, trains one final model on all the data, and writes the results file. A second script builds the web page from that file. The new files replace the old ones only if both steps succeed.</li>
 </ol>
 <h3 class="gh">The files that do the work</h3>
 <table class="t">
@@ -232,28 +232,29 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 </div>
 <table class="t">
 <tr><th>Measure</th><th>Test A: random rows</th><th>Test B: unseen regions</th><th>What it means</th></tr>
-<tr><td>ROC-AUC</td><td>0.871</td><td><b>0.706</b></td><td>Pick one unsafe and one safe place at random. This is how often the unsafe one gets the higher score. 0.5 is a coin toss, 1 is perfect.</td></tr>
-<tr><td>PR-AUC</td><td>0.652</td><td><b>0.356</b></td><td>Average precision over the whole list. Random picking would get about 0.19, the share of unsafe places.</td></tr>
-<tr><td>Precision, top 10%</td><td>0.735</td><td><b>0.421</b></td><td>Of the 5,610 places ranked riskiest, 42% are truly unsafe. Random picking: 19%.</td></tr>
-<tr><td>Recall, top 20%</td><td>0.624</td><td><b>0.371</b></td><td>Testing the riskiest 20% finds 37% of all unsafe places. Random picking: 20%.</td></tr>
+<tr><td>ROC-AUC</td><td>0.871</td><td><b>0.711 ± 0.012</b></td><td>Pick one unsafe and one safe place at random. This is how often the unsafe one gets the higher score. 0.5 is a coin toss, 1 is perfect.</td></tr>
+<tr><td>PR-AUC</td><td>0.652</td><td><b>0.352 ± 0.020</b></td><td>Average precision over the whole list. Random picking would get about 0.19, the share of unsafe places.</td></tr>
+<tr><td>Precision, top 10%</td><td>0.735</td><td><b>0.394 ± 0.034</b></td><td>Of the 5,610 places ranked riskiest, about 39% are truly unsafe. Random picking: 19%.</td></tr>
+<tr><td>Recall, top 20%</td><td>0.624</td><td><b>0.369 ± 0.021</b></td><td>Testing the riskiest 20% finds 37% of all unsafe places. Random picking: 20%.</td></tr>
 </table>
 <div class="say">
-<p>Three points to say.</p>
+<p>Four points to say.</p>
 <p>First, the gap. Same model, same data. Only the test changed, and every score dropped. Test A flatters the model because neighbours end up on both sides. Test B is the honest number. That gap is the main finding of the project.</p>
 <p>Second, the model is useful but not strong. 0.71 is clearly better than chance. It is not good enough to call a single well safe.</p>
-<p>Third, it helps triage. If an office can test only 10% of places, following our list finds about 2.2 times as many unsafe places as picking at random.</p>
+<p>Third, it helps triage. If an office can test only 10% of places, following our list finds about twice as many unsafe places as picking at random: 2,497 against 1,073 in our ranked list. The page’s budget slider shows this for any share.</p>
+<p>Fourth, the spread is small. Over 5 region layouts, the score moved between 0.69 and 0.73. The result does not hang on one lucky layout.</p>
 </div>
 <h3 class="gh">The cutoff and F1</h3>
 <div class="say">
 <p>To say “test” or “skip” for a place, we need a cutoff on the score. F1 balances two things: how many flagged places are truly unsafe (precision) and how many unsafe places we flag (recall).</p>
-<p>At cutoff 0.5, F1 is 0.26. Few places pass 0.5, so we miss most unsafe ones. The best cutoff in the data is 0.19, with F1 of 0.41. But at 0.19, more than half of all places get flagged. So in practice, the cutoff should follow the budget: test as far down the ranked list as the money allows.</p>
+<p>At cutoff 0.5, F1 is 0.27. Few places pass 0.5, so we miss most unsafe ones. The best cutoff in the data is 0.29, with F1 of 0.43. But that cutoff was picked while looking at the answers. Picked on the other rounds only, which is the honest way, F1 is 0.41. At 0.29, 40% of all places get flagged. So in practice, the cutoff should follow the budget: test as far down the ranked list as the money allows.</p>
 </div>
 <table class="t">
 <tr><th>Cutoff</th><th>Flagged</th><th>Unsafe and flagged</th><th>Unsafe but missed</th><th>Safe but flagged</th><th>Precision</th><th>Recall</th></tr>
-<tr><td>0.191 (best F1)</td><td>29,685</td><td>8,300</td><td>2,427</td><td>21,385</td><td>0.28</td><td>0.77</td></tr>
-<tr><td>0.5</td><td>4,575</td><td>1,974</td><td>8,753</td><td>2,601</td><td>0.43</td><td>0.18</td></tr>
+<tr><td>0.287 (best F1)</td><td>22,410</td><td>7,034</td><td>3,693</td><td>15,376</td><td>0.31</td><td>0.66</td></tr>
+<tr><td>0.5</td><td>4,125</td><td>2,002</td><td>8,725</td><td>2,123</td><td>0.49</td><td>0.19</td></tr>
 </table>
-<p class="small">Computed from ranked_wells.csv of the same run (test B scores). The score is not a percent chance: class weights shift it.</p>
+<p class="small">Computed from ranked_wells.csv of the same run (test B scores, region layout 0). The score is not a percent chance: class weights shift it.</p>
 <h3 class="gh">Which clues mattered</h3>
 <div class="bars">
 <div class="row"><span>Wetness (TWI)</span><div class="track"><div class="fill w142"></div></div><span>0.142</span></div>
@@ -269,7 +270,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div class="row"><span>Temperature</span><div class="track"><div class="fill w041"></div></div><span>0.041</span></div>
 </div>
 <div class="say">
-<p>The importances add up to 1. Wet, low ground and young river soils come first. That fits the science: arsenic tends to build up where water sits still in young river sediments, such as in Bangladesh. But importance shows what the model used. It does not prove cause. It also tends to favour clues with many distinct values, so treat it as a rough guide.</p>
+<p>The importances add up to 1. Wet, low ground and young river soils come first. That fits the science: arsenic tends to build up where water sits still in young river sediments, such as in Bangladesh. But importance shows what the model used. It does not prove cause. It also tends to favour clues with many distinct values, so we added a fairer check: shuffle one clue on the unseen regions and see how much the score falls. Wetness and river soils still come first (drops of 0.042 and 0.034). Rainfall, dryness and the Priestley–Taylor ratio drop almost nothing: other clues cover for them.</p>
 </div>
 </section>
 
@@ -285,12 +286,13 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Highest-risk areas:</b> named areas with at least 30 measurements, ranked by share over the limit. Top: Santiago del Estero, Argentina (90% of 50), Buenos Aires (82% of 228), Castille and Leon, Spain (78% of 45).</li>
 <li><b>By country:</b> 74 countries, sortable, with groundwater use.</li>
 <li><b>Method:</b> the flowchart, with SVG and PNG download.</li>
-<li><b>Results:</b> test A vs test B, and clue importance.</li>
+<li><b>Results:</b> test A vs test B with spread, simpler models on the same regions, a budget slider, clue importance and the shuffle check.</li>
+<li><b>Model card:</b> one page with use, limits, results and how to reproduce them.</li>
 <li><b>Philippines:</b> local studies beside the nearest data.</li>
 </ul></div>
 <div class="box"><h3>Lab (needs serve.py)</h3>
 <ul>
-<li><b>What if?:</b> 11 sliders, one per clue. Move them, or click a map square to load its typical values. The score updates at once. Compare it with the cutoff line. A red value means few real places look like that. For a map square, the page also shows its <b>tested score</b>: use that one, because the live score comes from a model that already trained on that square (Chittagong: live 0.85, tested 0.49).</li>
+<li><b>What if?:</b> 11 sliders, one per clue. Move them, or click a map square to load its typical values. The score updates at once. Compare it with the cutoff line. A red value means few real places look like that. For a map square, the page also shows its <b>tested score</b>: use that one, because the live score comes from a model that already trained on that square (Chittagong: live 0.85, tested 0.45).</li>
 <li><b>Save a prediction:</b> type a note and save. Saved ones can be loaded back or downloaded as CSV.</li>
 <li><b>History:</b> every run is saved. Pick two to compare settings, scores and clue importance.</li>
 <li><b>Run:</b> start a new run. “Run settings” changes trees, regions, the limit and the clues (any of 51). The server checks every value first.</li>
@@ -306,7 +308,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 </section>
 
 <section class="sheet" id="fc" data-n="11" data-name="The flowchart"><p class="label">Part 5 · <span class="time">explain in about 3 min</span></p><h2>The flowchart and how to explain it</h2>
-<p class="cue"><b>What changed</b>The flowchart now shows both tests as a real loop (“Both tests done?”), adds “Compare test A with test B” and “Rank locations”, shows the 78 dropped rows, and fixes the scoring note: the forest averages tree scores, it does not count plain votes.</p>
+<p class="cue"><b>What changed</b>The flowchart now shows both tests as a real loop (“Both tests done?”), adds “Compare test A with test B” and “Rank locations”, shows the 78 dropped rows, and fixes the scoring note: the forest averages tree scores, it does not count plain votes. Regions are now built on a globe, in 5 layouts.</p>
 <img class="fc" src="Documentations/flowchart.svg" alt="Flowchart: three phases from the Eawag data to a ranked list of where to test first">
 <p class="fxn">Shapes: rounded black = start/end, box = process, slanted box = data in/out, diamond = decision, dashed box = note, filled box = key step.</p>
 <h3 class="gh">Script: phase 1, data preparation</h3>
@@ -314,7 +316,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <p>We start with the Eawag data set. We read the file: 56,179 rows, each with a location, an arsenic value and the clues.</p>
 <p>First decision: is the row complete? If any value is missing, we drop the row. That drops 78. We keep 56,101.</p>
 <p>Second decision: is arsenic above 10? Yes gives the label 1, unsafe. No gives 0, safe. Both paths join again.</p>
-<p>We pick the 11 clues. Then we build 100 test regions from the coordinates. Coordinates build regions only. They are never clues.</p>
+<p>We pick the 11 clues. Then we build 100 test regions from the coordinates, on a globe, in 5 layouts. Coordinates build regions only. They are never clues.</p>
 </div>
 <h3 class="gh">Script: phase 2, test the model twice</h3>
 <div class="say">
@@ -415,29 +417,38 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 </ol>
 <p><b>Say:</b> “The demo uses fake data with a known pattern. It checks that the program runs before we spend minutes on the real file.”</p>
 <h3 class="gh">Activity 2 · Change one setting at a time</h3>
-<p>Our own trials on 4 Nov 2026 (region test, 5 rounds, same 11 clues unless stated). Run outside the page with a separate script, so they are not in History.</p>
+<p>Results of <code>python experiments.py</code> (4 Nov 2026; full table in Documentations/experiments.md) and the simpler models from the latest run. Experiments run outside the page, so they are not in History.</p>
 <table class="t" id="labtable">
-<tr><th>Model or change</th><th>ROC-AUC</th><th>PR-AUC</th><th>Precision, top 10%</th><th>Recall, top 20%</th></tr>
-<tr><td><b>Our run: Random Forest, 100 trees, 100 regions</b></td><td>0.706</td><td>0.356</td><td>0.421</td><td>0.371</td></tr>
-<tr><td>Random Forest, 10 trees</td><td>0.680</td><td>0.326</td><td>0.387</td><td>0.359</td></tr>
-<tr><td>Random Forest, 300 trees</td><td>0.712</td><td>0.360</td><td>0.426</td><td>0.375</td></tr>
-<tr><td>Random Forest, 20 regions (harder test)</td><td>0.658</td><td>0.264</td><td>0.280</td><td>0.296</td></tr>
-<tr><td>Random Forest, 300 regions (easier test)</td><td>0.744</td><td>0.390</td><td>0.472</td><td>0.433</td></tr>
-<tr><td>Random Forest without TWI and river soils</td><td>0.685</td><td>0.323</td><td>0.380</td><td>0.351</td></tr>
-<tr><td>Logistic regression (scaled, class weights)</td><td>0.693</td><td>0.310</td><td>0.351</td><td>0.359</td></tr>
-<tr><td>Single decision tree, no limit</td><td>0.545</td><td>0.212</td><td>0.235</td><td>0.275</td></tr>
-<tr><td>Single decision tree, smallest leaf 3</td><td>0.577</td><td>0.238</td><td>0.329</td><td>0.307</td></tr>
-<tr><td>Random picking</td><td>0.500</td><td>0.191</td><td>0.191</td><td>0.200</td></tr>
+<tr><th>Change (3 region layouts, from experiments.py)</th><th>ROC-AUC</th><th>Hit rate, top 10%</th></tr>
+<tr><td><b>Current: leaf 3, 11 clues</b></td><td>0.716 ± 0.008</td><td>0.409 ± 0.025</td></tr>
+<tr><td>Bigger leaves: leaf 10</td><td>0.727 ± 0.008</td><td>0.424 ± 0.025</td></tr>
+<tr><td>Bigger leaves: leaf 30</td><td>0.733 ± 0.007</td><td>0.439 ± 0.032</td></tr>
+<tr><td>Smaller leaves: leaf 1</td><td>0.707 ± 0.010</td><td>0.392 ± 0.033</td></tr>
+<tr><td>11 clues + water table depth, slope</td><td>0.721 ± 0.007</td><td>0.414 ± 0.008</td></tr>
+<tr><td>All 51 clues</td><td>0.729 ± 0.005</td><td>0.447 ± 0.016</td></tr>
+<tr><td>Buffer zone 50 km</td><td>0.709 ± 0.005</td><td>0.392 ± 0.015</td></tr>
+<tr><td>Buffer zone 100 km</td><td>0.692 ± 0.008</td><td>0.346 ± 0.032</td></tr>
+<tr><td>Buffer zone 250 km</td><td>0.684 ± 0.009</td><td>0.308 ± 0.028</td></tr>
+</table>
+<table class="t">
+<tr><th>Model (same regions, layout 0, from the run)</th><th>ROC-AUC</th><th>Hit rate, top 10%</th></tr>
+<tr><td><b>Random forest</b></td><td>0.726</td><td>0.445</td></tr>
+<tr><td>Gradient boosting</td><td>0.728</td><td>0.465</td></tr>
+<tr><td>Logistic regression</td><td>0.710</td><td>0.356</td></tr>
+<tr><td>Single decision tree</td><td>0.596</td><td>0.350</td></tr>
+<tr><td>Random picking</td><td>0.500</td><td>0.191</td></tr>
 </table>
 <ul>
-<li><b>Trees.</b> 10 to 100 trees: 0.68 to 0.71. 100 to 300: still 0.71. Gains level off. More trees cost time and memory (about 0.19 MB per tree).</li>
-<li><b>Regions.</b> 20 big regions: 0.66, a harder test, since the model must reach further. 300 small regions: 0.74, closer to the random test, because neighbours sit in nearby regions. The same leak, in smaller doses.</li>
+<li><b>Trees</b> (earlier trials). 10 to 100 trees: 0.68 to 0.71. 100 to 300: still 0.71. Gains level off. More trees cost time and memory (about 0.19 MB per tree).</li>
+<li><b>Regions</b> (earlier trials). 20 big regions: 0.66, a harder test, since the model must reach further. 300 small regions: 0.74, closer to the random test, because neighbours sit in nearby regions. The same leak, in smaller doses.</li>
 <li><b>Limit.</b> A new limit changes the share of unsafe places. Scores are only comparable between runs with the same limit.</li>
-<li><b>Clues.</b> Without the top two clues the score falls only from 0.71 to 0.69. Other clues fill in, because many carry similar information (rain, dryness and water loss overlap).</li>
+<li><b>Leaves.</b> Bigger leaves help: leaf 30 scores 0.733 against 0.716 now. Each leaf then averages more places, which smooths out noise. A candidate for the next default.</li>
+<li><b>Buffer zone.</b> Dropping training places within 100 km of the test regions lowers the score to 0.69. So part of the region test’s 0.71 still comes from neighbours at region edges. The most honest number is about 0.69.</li>
+<li><b>Clues.</b> All 51 clues: 0.729. Without the top two of our 11 (earlier trials) the score falls only from 0.71 to 0.69. Other clues fill in, because many carry similar information (rain, dryness and water loss overlap).</li>
 </ul>
 <p><b>Rule for the lab:</b> change one thing, run, then compare in History. Write down the settings with every number.</p>
 <h3 class="gh">Activity 3 · Compare with other algorithms</h3>
-<p>The system only runs Random Forest. We tested the others separately on the same regions (table above). If asked to show it, say so honestly and explain the result. The single tree is far weaker (0.55 to 0.58). Logistic regression comes close (0.69 vs 0.71). The forest wins, but by a small margin. Say that plainly: the gain over a simple baseline is real but modest.</p>
+<p>The system only runs Random Forest. We tested the others separately on the same regions (table above). If asked to show it, say so honestly and explain the result. The single tree is far weaker (0.60). Logistic regression is close (0.71 vs 0.73). Gradient boosting ties with the forest (0.728 vs 0.726) and is a little better in the top 10%. Say that plainly: the forest is a solid choice, not the best possible one. The page now shows this table on every run.</p>
 <h3 class="gh">Activity 4 · What if?</h3>
 <ol class="steps">
 <li>Open Lab · What if?. Click a dark square on the map, for example in Bangladesh. Note the score.</li>
@@ -450,12 +461,12 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <ol class="steps">
 <li>Open ranked_wells.csv. It is already sorted by risk_score, highest first.</li>
 <li>Rows 2 to 5,611 are the top 10% (5,610 places).</li>
-<li><code>=AVERAGE(column of above_threshold, rows 2:5611)</code> gives 0.421. That is the precision at top 10%.</li>
-<li>Count unsafe in the top 20% (11,220 rows), divide by 10,727 (all unsafe). That gives about 0.371, the recall.</li>
+<li><code>=AVERAGE(column of above_threshold, rows 2:5611)</code> gives 0.445. That is the precision at top 10% for region layout 0. The page shows 0.394, the average over 5 layouts.</li>
+<li>Count unsafe in the top 20% (11,220 rows), divide by 10,727 (all unsafe). That gives about 0.398, the recall for layout 0.</li>
 </ol>
 <p><b>Say:</b> “The page numbers are not magic. Anyone can check them from the ranked list.”</p>
 <h3 class="gh">Activity 6 · Make a confusion matrix</h3>
-<p>Pick a cutoff, for example 0.191. Mark each row: score ≥ cutoff means “flagged”. Then count the four boxes. Our answers: 8,300 unsafe and flagged, 2,427 unsafe but missed, 21,385 safe but flagged, 23,989 safe and not flagged. Precision = 8,300 ÷ 29,685 = 0.28. Recall = 8,300 ÷ 10,727 = 0.77.</p>
+<p>Pick a cutoff, for example 0.287. Mark each row: score ≥ cutoff means “flagged”. Then count the four boxes. Our answers: 7,034 unsafe and flagged, 3,693 unsafe but missed, 15,376 safe but flagged, 29,998 safe and not flagged. Precision = 7,034 ÷ 22,410 = 0.31. Recall = 7,034 ÷ 10,727 = 0.66.</p>
 <h3 class="gh">If something goes wrong</h3>
 <table class="t">
 <tr><th>Problem</th><th>Fix</th></tr>
@@ -478,30 +489,32 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>How do you know that leak is real?</dd>
 <dt>You</dt><dd>We ran both. Same model and data: ROC-AUC 0.87 with random rows, 0.71 with unseen regions. The gap is the leak.</dd>
 <dt>Panel</dt><dd>How were the regions made?</dd>
-<dt>You</dt><dd>K-means on the coordinates in kilometres. It groups places into 100 clusters of nearby points. Arsenic is not used.</dd>
+<dt>You</dt><dd>K-means on the coordinates, placed on a globe. It groups places into 100 clusters of nearby points. Arsenic is not used. We repeat it with 5 layouts and average.</dd>
 <dt>Panel</dt><dd>Why 100 regions?</dd>
-<dt>You</dt><dd>A middle choice: big enough that test places are far from training places, many enough that each round has 20 regions. In our trials, 20 regions gave 0.66 and 300 gave 0.74. Fewer regions make the test harsher.</dd>
+<dt>You</dt><dd>A middle choice: big enough that test places are far from training places, many enough that each round has 20 regions. In earlier trials, 20 regions gave 0.66 and 300 gave 0.74. Fewer regions make the test harsher.</dd>
 <dt>Panel</dt><dd>Is the region test perfect?</dd>
-<dt>You</dt><dd>No. Places at a region’s edge still sit near training places. It is fairer, not flawless.</dd>
+<dt>You</dt><dd>No. Places at a region’s edge still sit near training places. We measured it: dropping training places within 100 km of the test regions lowers the score to 0.69. So the most honest number is about 0.69.</dd>
 </dl></div>
 <div><h3>Chain 2 · Is 0.71 good?</h3><dl class="dlg">
 <dt>Panel</dt><dd>Your score is 0.71. Is that good?</dd>
 <dt>You</dt><dd>It is clearly better than chance, 0.5, but moderate. Good enough to rank where to test, not to clear a single well.</dd>
 <dt>Panel</dt><dd>What does 0.71 mean in practice?</dd>
-<dt>You</dt><dd>In the top 10% of our list, 42 of every 100 places are unsafe. Random picking gives 19. So the same budget finds about 2.2 times as many.</dd>
+<dt>You</dt><dd>In the top 10% of our list, about 39 of every 100 places are unsafe. Random picking gives 19. So the same budget finds about twice as many.</dd>
 <dt>Panel</dt><dd>Why is it not higher?</dd>
 <dt>You</dt><dd>Arsenic also depends on local geology and well depth, which our 11 clues do not fully capture. And the data mixes studies, methods and years.</dd>
 <dt>Panel</dt><dd>How would you raise it?</dd>
-<dt>You</dt><dd>Test more of the 51 clues, such as water table depth and rock types; tune the forest; try gradient boosting; add local measurements.</dd>
+<dt>You</dt><dd>Our experiments point the way: bigger leaves (0.733) and all 51 clues (0.729). Gradient boosting ties with the forest. Local measurements would help most.</dd>
 </dl></div>
 <div><h3>Chain 3 · The cutoff</h3><dl class="dlg">
 <dt>Panel</dt><dd>When does the model call a place unsafe?</dd>
 <dt>You</dt><dd>It gives a score. We set a cutoff. Above it means “test first”.</dd>
 <dt>Panel</dt><dd>Why not 0.5?</dd>
-<dt>You</dt><dd>At 0.5 we catch only 18% of unsafe places. F1 is 0.26. The best F1, 0.41, is at 0.19.</dd>
+<dt>You</dt><dd>At 0.5 we catch only 19% of unsafe places. F1 is 0.27. The best F1, 0.43, is at 0.29.</dd>
+<dt>Panel</dt><dd>Is that best F1 fair?</dd>
+<dt>You</dt><dd>Slightly optimistic, since the cutoff saw the answers. Choosing it on the other rounds only gives 0.41.</dd>
 <dt>Panel</dt><dd>So you use 0.19?</dd>
-<dt>You</dt><dd>It flags more than half of all places. In practice, the budget sets the cutoff: test from the top of the list down as far as money allows.</dd>
-<dt>Panel</dt><dd>Is 0.19 a 19% chance?</dd>
+<dt>You</dt><dd>It flags 40% of all places. In practice, the budget sets the cutoff: test from the top of the list down as far as money allows.</dd>
+<dt>Panel</dt><dd>Is 0.29 a 29% chance?</dd>
 <dt>You</dt><dd>No. Class weights shift the scores. Read them as a ranking, not as a probability.</dd>
 </dl></div>
 <div><h3>Chain 4 · Class imbalance</h3><dl class="dlg">
@@ -530,7 +543,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>How is importance computed?</dd>
 <dt>You</dt><dd>How much each clue cleans up the groups when trees split on it, averaged over all trees. It can favour clues with many distinct values, so it is a rough guide.</dd>
 <dt>Panel</dt><dd>A better method?</dd>
-<dt>You</dt><dd>Permutation importance: shuffle one clue on test data and see how much the score drops. A next step.</dd>
+<dt>You</dt><dd>Permutation importance: shuffle one clue on the unseen regions and see how much the score drops. We added it. Wetness and river soils still lead.</dd>
 </dl></div>
 <div><h3>Chain 7 · Philippine relevance</h3><dl class="dlg">
 <dt>Panel</dt><dd>Does this work in the Philippines?</dd>
@@ -557,16 +570,18 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>You</dt><dd>Yes, with the same data, settings and software. All random steps use seed 0.</dd>
 <dt>Panel</dt><dd>Your history shows 0.716 on 21 Oct and 0.706 on 24 Oct with the same settings. Why?</dd>
 <dt>You</dt><dd>The 24 Oct run read 4 more rows from the same file (56,179 vs 56,175), most likely after a library update. A small change in the rows moves the regions, and the region test reacts. So we read the score as about 0.71, not to three decimals.</dd>
+<dt>Panel</dt><dd>What did you do about it?</dd>
+<dt>You</dt><dd>We now repeat the region test with 5 layouts and report 0.711 ± 0.012. We also pinned the library versions and record a checksum of the data file with every run.</dd>
 </dl></div>
 <div><h3>Chain 10 · Choice of algorithm</h3><dl class="dlg">
 <dt>Panel</dt><dd>Why Random Forest and not a neural network?</dd>
 <dt>You</dt><dd>On table data with 11 clues, forests usually do as well with far less setup, and they are easier to explain.</dd>
 <dt>Panel</dt><dd>Did you compare with anything?</dd>
-<dt>You</dt><dd>Yes, on the same regions. Single tree: 0.58. Logistic regression: 0.69. Forest: 0.71. The forest is best, but only slightly better than logistic regression.</dd>
+<dt>You</dt><dd>Yes, on the same regions. Single tree: 0.60. Logistic regression: 0.71. Forest: 0.73. Gradient boosting: 0.73.</dd>
 <dt>Panel</dt><dd>Then why not use the simpler model?</dd>
-<dt>You</dt><dd>Fair point. The forest needs no rescaling, finds combinations by itself and ranks the top of the list better (42% vs 35% unsafe in the top 10%). For triage, the top of the list matters most.</dd>
+<dt>You</dt><dd>Fair point. The forest needs no rescaling, finds combinations by itself and ranks the top of the list better (45% vs 36% unsafe in the top 10%). For triage, the top of the list matters most.</dd>
 <dt>Panel</dt><dd>Why not gradient boosting, which often wins?</dd>
-<dt>You</dt><dd>It may. It needs more tuning. It is our first next step.</dd>
+<dt>You</dt><dd>We tested it. It ties with the forest overall and is slightly better in the top 10% (47% vs 45%). We kept the forest because it is easier to explain and needs less tuning. A tuned boosting model is a fair next step.</dd>
 </dl></div>
 </div>
 </section>
@@ -603,7 +618,8 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>No Philippine data.</b> Use here would need local checks.</li>
 <li><b>Biased sampling.</b> Testing happened where people suspected problems.</li>
 <li><b>Scores are not chances.</b> Class weights shift them.</li>
-<li><b>No tuning.</b> We used sensible defaults. A tuned model might do better.</li>
+<li><b>Light tuning.</b> Our experiments show bigger leaves would add about 0.02. Gradient boosting ties with the forest.</li>
+<li><b>Edge leak.</b> With a 100 km buffer around test regions, the score falls from 0.71 to 0.69.</li>
 <li><b>Importance is not cause.</b> It shows what the model leaned on.</li>
 </ul>
 </section>

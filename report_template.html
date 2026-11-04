@@ -135,7 +135,7 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="leg"><span><i style="background:var(--ink)"></i>Easy test: random split (flattering)</span><span><i style="background:var(--accent)"></i>Fair test: unseen regions (realistic)</span></div>
 <div class="bars dual" id="met"></div>
 <div class="box" style="margin-top:20px"><h3>What this means in plain words</h3><div id="plain"></div></div>
-<h3 class="rh">Against simpler models</h3><p class="small">Every model below was tested on the same unseen regions (layout 0). The forest should beat them; the gap shows what it adds.</p><div class="tbl tbase" id="base"></div>
+<h3 class="rh">Against simpler models</h3><p class="small">Every model below was tested on the same unseen regions (layout 0). The gap to random picking shows what the clues add; the gaps between models show what the method adds.</p><div class="tbl tbase" id="base"></div>
 <div class="box rbox"><h3>How many unsafe places would a budget find?</h3>
 <label class="k" for="bud">Share of places you can test: <b id="budpct">10%</b></label><input class="budr" id="bud" type="range" min="0" max="100" step="5" value="10">
 <div class="bars" id="budbars"></div><p class="small" id="budtxt" aria-live="polite"></p></div>
