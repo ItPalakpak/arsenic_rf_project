@@ -161,7 +161,7 @@ def make_svg(meta=None, theme="css"):
     proc(cx, 1320, bw, 70, f"Train Random Forest ({trees} trees)", "on the training part only", key=True)
     note(1320, ["Each tree learns from a bootstrap sample of the rows.",
                 "Each split sees a random subset of the predictors.",
-                "At least 3 locations per leaf. Class weights are balanced",
+                "At least 30 locations per leaf. Class weights are balanced",
                 f"for the minority unsafe class ({pos}% of locations)."], cx + bw / 2)
     arrow([(cx, 1355), (cx, 1400)])
     proc(cx, 1435, bw, 70, "Score the held-out part", "average of the tree scores → 0 to 1", key=True)

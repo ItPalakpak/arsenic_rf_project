@@ -83,7 +83,7 @@ Options: --trees 300  --blocks 100  --port 8000  --no-browser (these become the 
 Open "Run settings" under the button to change a run from the page: trees (10-300), regions (10-300),
 threshold (1-100 µg/L) and which of the 51 clues to use. The server checks every value and refuses a
 run with bad settings. The form opens with the settings of the latest run. More trees means a bigger
-model (about 0.19 MB per tree) and a longer run. Scores are only comparable between runs with the
+model (about 0.06 MB per tree) and a longer run. Scores are only comparable between runs with the
 same threshold.
 
 ## Run history
@@ -94,7 +94,7 @@ their settings, scores and clue importance, or open a saved run's full page. His
 through serve.py. To remove a run, move its folder out of `runs/`.
 
 ## What if?
-Each button run also saves the final model to `model.joblib` (about 19 MB with 100 trees; only
+Each button run also saves the final model to `model.joblib` (about 6 MB with 100 trees; only
 the latest is kept). The page's "What if?" section has one slider per clue: move them, or click a
 square on the map to load that area's typical values, and the risk score updates right away.
 Compare the score with the red cutoff line, not with 50%: unsafe places got extra weight in training,

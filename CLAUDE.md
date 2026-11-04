@@ -25,7 +25,7 @@ build_report.py        injects results.json into report_template.html -> report.
 serve.py               local server on 127.0.0.1; page button runs the two scripts above
 runs.py                run history helpers: archive, list_runs, run_page, seed
 predict.py             what-if: Model (lazy load, reload on file change) + clean() input check
-model.joblib           final model of the last button run (generated, 19.2 MB at 100 trees, measured 2026-10-24)
+model.joblib           final model of the last button run (generated, 5.7 MB at 100 trees with leaf 30, measured 2026-11-04)
 saved_predictions.py   saved what-ifs: add / load / to_csv (CSV escapes = + - @ for Excel)
 run_settings.py        checks page run settings: LIMITS, allowed_features(csv header), check()
 predictions.jsonl      Rex's saved predictions, append-only (user data: never overwrite or delete)

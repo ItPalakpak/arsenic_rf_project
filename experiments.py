@@ -23,7 +23,7 @@ NOT_FEATURES = ("Latitude", "Longitude", "As_ppb")
 
 
 def forest(trees=100, **kw):
-    s = dict(n_estimators=trees, min_samples_leaf=3, max_features="sqrt",
+    s = dict(n_estimators=trees, min_samples_leaf=30, max_features="sqrt",
              class_weight="balanced_subsample", n_jobs=-1, random_state=0)
     s.update(kw)
     return RandomForestClassifier(**s)

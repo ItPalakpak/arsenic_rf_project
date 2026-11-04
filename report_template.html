@@ -190,7 +190,7 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p><b>What it does.</b> Ranks areas by how likely their groundwater is over <span data-m="threshold">10</span> µg/L arsenic, from <span data-m="n_features">11</span> environmental clues, so testing can start where risk is highest.</p>
 <p><b>Intended use.</b> Planning where to test first, by health and water offices, researchers and students.</p>
 <p><b>Not for.</b> Declaring one well safe. Replacing a lab test. Places far from the data (for example the Philippines) without a local check.</p>
-<p><b>Model.</b> Random forest, <span data-m="trees">100</span> trees, at least 3 places per leaf, 3 random clues per question, balanced class weights, seed 0.</p>
+<p><b>Model.</b> Random forest, <span data-m="trees">100</span> trees, at least 30 places per leaf, 3 random clues per question, balanced class weights, seed 0.</p>
 <p><b>Data.</b> Podgorski &amp; Berg (2020), Eawag, doi 10.25678/0001ZT. <span data-m="rows">56,101</span> grid-cell areas after dropping rows with missing values. Educational use only: the data has no license.</p></div><div>
 <p><b>How it was tested.</b> Whole regions held out (<span data-m="blocks">100</span> regions, <span data-m="folds">5</span> rounds, <span data-m="repeats">5</span> layouts). A random split is shown only as the flattering contrast.</p>
 <p><b>Results.</b> <span id="cardres"></span></p>

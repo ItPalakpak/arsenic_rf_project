@@ -491,7 +491,8 @@ def main():
     if y.sum() < 20 or (1 - y).sum() < 20:
         print("WARNING: very few positives or negatives; results will be unreliable.")
 
-    rf = RandomForestClassifier(n_estimators=args.trees, min_samples_leaf=3, max_features="sqrt",
+    # leaf 30 beat leaf 1, 3 and 10 on the region test (Documentations/experiments.md): bigger leaves average out noise
+    rf = RandomForestClassifier(n_estimators=args.trees, min_samples_leaf=30, max_features="sqrt",
                                 class_weight="balanced_subsample", n_jobs=-1, random_state=0)
 
     # 1) naive random CV (optimistic because neighbouring wells leak information)
