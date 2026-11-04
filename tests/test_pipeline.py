@@ -75,6 +75,44 @@ class LoadStudiesTest(unittest.TestCase):
         self.assertEqual(well_risk_rf.load_studies("nope.json"), [])
 
 
+class ErrorsPayloadTest(unittest.TestCase):
+    def test_counts_line_up_with_map_cells(self):
+        # square A: one unsafe caught, one unsafe missed; square B: one false alarm, one safe skipped
+        df = pd.DataFrame({"lat": [1.0, 1.5, 21.0, 21.5], "lon": [1.0, 1.2, -21.0, -21.2]})
+        y = np.array([1, 1, 0, 0])
+        p = np.array([.9, .1, .8, .1])
+        e = well_risk_rf.errors_payload(df, "lat", "lon", y, p, .5, 2.0)
+        keys = well_risk_rf._grid(df, "lat", "lon", 2.0).drop_duplicates().sort_values(["gx", "gy"])
+        self.assertEqual(len(e), len(keys))
+        by_square = dict(zip(map(tuple, keys.values), e))
+        a = tuple(well_risk_rf._grid(df.iloc[[0]], "lat", "lon", 2.0).values[0])
+        b = tuple(well_risk_rf._grid(df.iloc[[2]], "lat", "lon", 2.0).values[0])
+        self.assertEqual(by_square[a], [2, 1, 0])  # [unsafe, unsafe missed, safe flagged]
+        self.assertEqual(by_square[b], [0, 0, 1])
+
+
+class CalibrationTest(unittest.TestCase):
+    def setUp(self):
+        # scores that run too high: the true chance is score squared
+        rng = np.random.default_rng(0)
+        self.p = rng.uniform(0, 1, 6000)
+        self.y = (rng.uniform(0, 1, 6000) < self.p ** 2).astype(int)
+        self.tests = np.array_split(rng.permutation(6000), 5)
+
+    def test_calibrated_chances_match_what_happened(self):
+        c = well_risk_rf.calibrate(self.y, self.p, self.tests)
+        self.assertLess(c["brier_cal"], c["brier_raw"])
+        for _, chance, actual, n in c["table"]:
+            self.assertAlmostEqual(chance, actual, delta=.08)
+            self.assertGreater(n, 0)
+
+    def test_mapping_is_monotone_and_bounded(self):
+        iso = well_risk_rf.calibrate(self.y, self.p, self.tests)["model"]
+        out = iso.predict(np.linspace(-1, 2, 50))
+        self.assertTrue(np.all(np.diff(out) >= 0))
+        self.assertTrue(np.all((out >= 0) & (out <= 1)))
+
+
 class DemoRunTest(unittest.TestCase):
     def test_demo_run_end_to_end(self):
         # runs in a temp folder so the real outputs (png, csv, json) are never touched
@@ -94,6 +132,10 @@ class DemoRunTest(unittest.TestCase):
             self.assertEqual(r["budget"][-1][2], round(r["meta"]["positive_rate"] * r["meta"]["rows"]))  # test all: find all
             self.assertEqual(len(r["perm_importance"]), r["meta"]["n_features"])
             self.assertIn("f1_honest", r["meta"])
+            self.assertEqual(len(r["errors"]), len(r["cells"]))
+            self.assertEqual(len(r["whatif"]["oof_chance"]), len(r["cells"]))
+            self.assertIn("brier_cal", r["meta"])
+            self.assertTrue(r["calibration"])
             self.assertTrue((pathlib.Path(d) / "model.joblib").is_file())
             self.assertEqual(len(pd.read_csv(pathlib.Path(d) / "ranked.csv")), r["meta"]["rows"])
 

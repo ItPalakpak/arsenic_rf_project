@@ -34,6 +34,11 @@ class Model:
         import pandas as pd
         return float(b["model"].predict_proba(pd.DataFrame([row], columns=b["features"]))[0, 1])
 
+    def chance(self, score):
+        """Calibrated chance (0-1) for a risk score, or None for models saved before calibration."""
+        cal = self._load().get("calibrator")
+        return None if cal is None else float(cal.predict([score])[0])
+
 
 def clean(values, features):
     """Check the browser's input: exactly these features, each a finite number. Returns them in order."""

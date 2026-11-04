@@ -159,3 +159,9 @@ body{background:#fff}.stat,.stat .n,.stat .t{color:var(--ink)!important}.stat{ba
 #wilist{margin-bottom:24px}.wicsv{margin-top:12px}#wiltbl th{cursor:default}#wiltbl th:hover{color:inherit}#wiltbl .btn{padding:6px 10px}
 @media(max-width:760px){.wi{grid-template-columns:1fr}.wiout{position:static}}
 #hwrap td.up{color:var(--ok);font-weight:600}#hwrap td.dn{color:var(--bad);font-weight:600}#hwrap tr.chg td:last-child{color:var(--accent)}
+
+/* error map legend swatch, calibration legend, What if? area picker, history note, saved-list actions */
+.mlg{background:var(--accent)}.lg-a{background:var(--accent)}.lg-b{background:var(--ink)}
+.wipick{margin:0 0 18px;display:grid;gap:6px;max-width:520px}.wipick .sel{width:100%}
+.hnote{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 16px}.hnote label{flex-basis:100%}.hnote .sel{flex:1 1 280px}
+.wiact{white-space:nowrap}

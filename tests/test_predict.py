@@ -63,6 +63,20 @@ class ModelTest(unittest.TestCase):
         self.assertLess(m.score({"ph": 8.5, "rain": 1000}), .2)
         self.assertGreater(high, .8)
 
+    def test_chance_uses_the_saved_calibrator(self):
+        from sklearn.isotonic import IsotonicRegression
+        b = tiny_model()
+        b["calibrator"] = IsotonicRegression(out_of_bounds="clip").fit([0, 1], [.1, .3])  # squeezes scores into 0.1-0.3
+        joblib.dump(b, self.path)
+        m = predict.Model(self.path)
+        hi = m.chance(m.score({"ph": 8.5, "rain": 1000}))
+        self.assertTrue(.1 <= hi <= .3)
+
+    def test_no_calibrator_gives_no_chance(self):
+        joblib.dump(tiny_model(), self.path)
+        m = predict.Model(self.path)
+        self.assertIsNone(m.chance(.5))
+
     def test_missing_model_file_raises(self):
         with self.assertRaises(FileNotFoundError):
             predict.Model(self.path).score({"ph": 7, "rain": 1})

@@ -10,19 +10,22 @@ sl.innerHTML=F.map(function(f){var r=R[f];return '<label class="wirow"><span cla
 var rows=[].slice.call(sl.children);
 function sync(){var odd=[];rows.forEach(function(row,i){var f=F[i],r=R[f],v=+row.querySelector('input').value,o=v<r[1]||v>r[3];V[f]=v;row.querySelector('b').textContent=fx(v,r);row.classList.toggle('out',o);if(o)odd.push(FN[f]||f)});
 document.getElementById('wiwarn').textContent=odd.length?'Unusual value for: '+odd.join(', ')+'. Few or no real places look like this, so the model is guessing.':''}
-function show(s){document.getElementById('wiscore').textContent=s.toFixed(2);document.getElementById('wifill').style.width=(s*100)+'%';
+function pc(v){return Math.round(v*100)+'%'}
+function show(s,ch){document.getElementById('wichance').textContent=ch==null?'':'As a chance: about '+pc(ch)+' that a place like this is over the limit (calibrated on regions the model never saw). For a real square, use the tested chance below.';
+document.getElementById('wiscore').textContent=s.toFixed(2);document.getElementById('wifill').style.width=(s*100)+'%';
 document.getElementById('wiread').textContent=s>=cut?'Above the cutoff ('+cut+'): the model would put a place like this on the "test first" list.':'Below the cutoff ('+cut+'): the model would not put a place like this on the "test first" list.'}
 // the final model trained on every map square, so a square's honest score is its out-of-fold one
 var oo=document.getElementById('wioof'),sq=null;
 function tested(i){sq=i;var o=W.oof?W.oof[i]:null;if(o==null){oo.textContent='';return}
-oo.innerHTML='<b>Tested score for this square: '+o.toFixed(2)+'</b> ('+(o>=cut?'above':'below')+' the cutoff). Its places got this typical score from models that never saw their region. Use it for this real place: the live score above comes from a model that trained on it.'}
+var ch=W.oof_chance?W.oof_chance[i]:null;
+oo.innerHTML='<b>Tested score for this square: '+o.toFixed(2)+'</b> ('+(o>=cut?'above':'below')+' the cutoff)'+(ch==null?'':'; about <b>'+pc(ch)+'</b> of its places expected over the limit')+'. Its places got these from models that never saw their region. Use them for this real place: the live score above comes from a model that trained on it.'}
 function untested(){if(sq!==null&&oo.textContent)oo.textContent='Sliders changed: the tested score no longer applies. The live score is the final model\'s estimate.';sq=null}
 function fail(msg){box.classList.add('off');cap.textContent=msg;placeMap()}
 // wait until the slider rests, and ignore answers to older requests
 function ask(){clearTimeout(t);t=setTimeout(function(){var my=++seq;
 fetch('/predict',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify(V)}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){if(my!==seq)return;
 if(x[0]!==200)return fail(x[1].error||'Prediction failed.');
-if(box.classList.contains('off')){box.classList.remove('off');placeMap()}cap.textContent='Move a slider or click a square on the map. The score updates as you go. A red value means few real places look like that.';show(x[1].score);if(!listed){listed=true;list()}
+if(box.classList.contains('off')){box.classList.remove('off');placeMap()}cap.textContent='Move a slider or click a square on the map. The score updates as you go. A red value means few real places look like that.';show(x[1].score,x[1].chance);if(!listed){listed=true;list()}
 }).catch(function(){if(my===seq)fail('What if? needs the local server: run python serve.py, then open http://localhost:8000.')})},150)}
 function set(vals){rows.forEach(function(row,i){row.querySelector('input').value=vals[i]});sync();ask()}
 sl.addEventListener('input',function(){edited=true;untested();sync();ask()});
@@ -34,20 +37,29 @@ var lt=document.getElementById('wiltbl'),D='—';
 function list(){fetch('/predictions',{cache:'no-store'}).then(function(r){return r.json()}).then(function(L){PL=L;
 var lc=document.getElementById('wilcap'),csv=document.getElementById('wicsv');document.getElementById('wilist').classList.remove('off');
 if(!L.length){lc.textContent='Nothing saved yet. Set the sliders, add a note, and click "Save this prediction".';lt.classList.add('off');csv.classList.add('off');return}
-lc.textContent=L.length+' saved, newest first. "Load" puts the values back into the sliders. The live score always uses the latest model, so it can differ from the saved score after a new run.';
+lc.textContent=L.length+' saved, newest first. "Load" puts the values back into the sliders. "Hide" removes one from this list and the CSV; it stays in predictions.jsonl. The live score always uses the latest model, so it can differ from the saved score after a new run.';
 lt.classList.remove('off');csv.classList.remove('off');
-lt.innerHTML='<table><thead><tr><th>Saved</th><th>Note</th><th>Starting point</th><th class="n">Score</th><th>Cutoff</th><th>Run</th><th></th></tr></thead><tbody>'+L.map(function(p,i){
-return '<tr><td>'+esc(p.saved_at)+'</td><td>'+esc(p.note||D)+'</td><td>'+esc(p.source||D)+'</td><td class="n">'+p.score.toFixed(2)+'</td><td>'+(p.above_cutoff==null?D:(p.above_cutoff?'above ':'below ')+p.cutoff)+'</td><td>'+esc(p.run_id||D)+'</td><td><button class="btn" type="button" data-p="'+i+'">Load</button></td></tr>'}).join('')+'</tbody></table>'
+lt.innerHTML='<table><thead><tr><th>Saved</th><th>Note</th><th>Starting point</th><th class="n">Score</th><th class="n">Chance</th><th>Cutoff</th><th>Run</th><th></th></tr></thead><tbody>'+L.map(function(p,i){
+return '<tr><td>'+esc(p.saved_at)+'</td><td>'+esc(p.note||D)+'</td><td>'+esc(p.source||D)+'</td><td class="n">'+p.score.toFixed(2)+'</td><td class="n">'+(p.chance==null?D:pc(p.chance))+'</td><td>'+(p.above_cutoff==null?D:(p.above_cutoff?'above ':'below ')+p.cutoff)+'</td><td>'+esc(p.run_id||D)+'</td><td class="wiact"><button class="btn" type="button" data-p="'+i+'">Load</button> <button class="btn" type="button" data-h="'+p.line+'" aria-label="Hide the prediction saved '+esc(p.saved_at)+'">Hide</button></td></tr>'}).join('')+'</tbody></table>'
 }).catch(function(){document.getElementById('wilcap').textContent='Could not read saved predictions. Is serve.py still running?'})}
-lt.addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var p=PL[+b.dataset.p];
+lt.addEventListener('click',function(e){var h=e.target.closest('button[data-h]');if(h){hideOne(h);return}
+var b=e.target.closest('button[data-p]');if(!b)return;var p=PL[+b.dataset.p];
 set(F.map(function(f){return p.values[f]!=null?p.values[f]:R[f][2]}));src=p.source||'saved prediction';edited=false;sq=null;oo.textContent='';
 document.getElementById('wimap').textContent='';document.getElementById('whatif').scrollIntoView({behavior:RM?'auto':'smooth'})});
+function hideOne(btn){if(!confirm('Hide this saved prediction? It stays in predictions.jsonl, so it can be brought back.'))return;btn.disabled=true;
+fetch('/predictions/hide',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({line:+btn.dataset.h})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){
+if(x[0]!==200){btn.disabled=false;document.getElementById('wilcap').textContent=x[1].error||'Hide failed.';return}list()}).catch(function(){btn.disabled=false;document.getElementById('wilcap').textContent='Hide failed. Is serve.py still running?'})}
 document.getElementById('wisave').onclick=function(){var b=this,st=document.getElementById('wisaved'),nt=document.getElementById('winote');b.disabled=true;st.textContent='Saving…';
 fetch('/predictions',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({values:V,note:nt.value,source:origin()})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){b.disabled=false;
 if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}st.textContent='Saved (score '+x[1].score.toFixed(2)+').';nt.value='';list()
 }).catch(function(){b.disabled=false;st.textContent='Save failed. Is serve.py still running?'})};
-if(W.cells.length===C.length)mp.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r||box.classList.contains('off'))return;
-var i=+r.dataset.i,c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;tested(i);
+function load(i){var c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;tested(i);
 var here=document.getElementById('mapbox').parentElement.id==='mapslot-wi';
-document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')});
+document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')}
+if(W.cells.length===C.length){mp.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r||box.classList.contains('off'))return;load(+r.dataset.i)});
+// keyboard and screen-reader route to the same squares: one entry per named area, its busiest square
+var best={};C.forEach(function(c,i){var a=c[6];if(AR[a]&&(best[a]==null||c[2]>C[best[a]][2]))best[a]=i});
+var opts=Object.keys(best).map(function(a){return [AR[a],best[a]]}).sort(function(x,y){return x[0].localeCompare(y[0])});
+if(opts.length){var ap=document.getElementById('wiarea');ap.innerHTML='<option value="">Choose an area…</option>'+opts.map(function(o){return '<option value="'+o[1]+'">'+esc(o[0])+' ('+C[o[1]][2].toLocaleString()+' places)</option>'}).join('');
+ap.addEventListener('change',function(){if(ap.value!==''&&!box.classList.contains('off'))load(+ap.value)});document.getElementById('wipick').classList.remove('off')}}
 set(F.map(function(f){return R[f][2]}))})();/*/WHATIF*/

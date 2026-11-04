@@ -49,6 +49,28 @@ class SavedPredictionsTest(unittest.TestCase):
         self.assertEqual(rows[2][2], "'-Coast")
         self.assertEqual(rows[2][-1], "-3.0")  # negative numbers stay numbers
 
+    def test_chance_is_kept(self):
+        sp.add(self.path, {"ph": 7.0}, .2, .3, None, chance=.15)
+        sp.add(self.path, {"ph": 7.0}, .2, .3, None)
+        recs = sp.load(self.path)
+        self.assertIsNone(recs[0]["chance"])
+        self.assertEqual(recs[1]["chance"], .15)
+
+    def test_hide_keeps_the_data_but_drops_it_from_lists(self):
+        sp.add(self.path, {"ph": 6.0}, .1, .3, None, "keep")
+        sp.add(self.path, {"ph": 7.0}, .2, .3, None, "hide me")
+        line = [r for r in sp.load(self.path) if r["note"] == "hide me"][0]["line"]
+        sp.hide(self.path, line)
+        self.assertEqual([r["note"] for r in sp.load(self.path)], ["keep"])
+        self.assertIn("hide me", self.path.read_text(encoding="utf-8"))  # nothing is deleted
+        self.assertEqual(len(list(csv.reader(io.StringIO(sp.to_csv(sp.load(self.path)))))), 2)
+
+    def test_hide_rejects_unknown_lines(self):
+        sp.add(self.path, {"ph": 6.0}, .1, .3, None)
+        for bad in (0, 2, 99, -1, "1", True, None):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                sp.hide(self.path, bad)
+
     def test_text_checks(self):
         self.assertEqual(sp.text(None, "note", 5), "")
         self.assertEqual(sp.text("  hi  ", "note", 5), "hi")

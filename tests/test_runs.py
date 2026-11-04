@@ -62,6 +62,35 @@ class RunHistoryTest(unittest.TestCase):
         self.assertEqual(len(runs.list_runs(self.root)), 1)
 
 
+class RunNoteTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = pathlib.Path(self.tmp.name)
+        self.root = self.dir / "runs"
+        (self.dir / "results.json").write_text('{"meta": {}}', encoding="utf-8")
+        (self.dir / "report.html").write_text("x", encoding="utf-8")
+        self.rid = runs.archive(self.root, self.dir / "results.json", self.dir / "report.html", t=1).name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_note_is_saved_and_listed(self):
+        self.assertEqual(runs.list_runs(self.root)[0]["note"], "")
+        runs.set_note(self.root, self.rid, "  leaf 30, first try  ")
+        self.assertEqual(runs.list_runs(self.root)[0]["note"], "leaf 30, first try")
+        runs.set_note(self.root, self.rid, "")
+        self.assertEqual(runs.list_runs(self.root)[0]["note"], "")
+
+    def test_bad_ids_and_long_notes_are_refused(self):
+        for bad in ["../x", "2099-01-01_000000", ""]:
+            with self.assertRaises(ValueError, msg=bad):
+                runs.set_note(self.root, bad, "x")
+        with self.assertRaises(ValueError):
+            runs.set_note(self.root, self.rid, "x" * (runs.NOTE_MAX + 1))
+        with self.assertRaises(ValueError):
+            runs.set_note(self.root, self.rid, 5)
+
+
 class PromoteTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

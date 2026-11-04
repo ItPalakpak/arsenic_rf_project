@@ -92,6 +92,7 @@
 <div id="mapslot-data"><div id="mapbox">
 <p class="small" id="mapcap"></p>
 <div class="leg" id="views" role="group" aria-label="Map zoom"></div>
+<div class="leg off" id="mapmode" role="group" aria-label="What the map shows"></div>
 <svg id="map" viewBox="0 0 720 360" role="img" aria-label="World grid map of the share of arsenic samples above 10 micrograms per liter"></svg>
 <p class="small" id="wimap" aria-live="polite"></p>
 <div class="leg" id="mapleg" style="margin-top:10px"></div></div></div>
@@ -139,6 +140,11 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="box rbox"><h3>How many unsafe places would a budget find?</h3>
 <label class="k" for="bud">Share of places you can test: <b id="budpct">10%</b></label><input class="budr" id="bud" type="range" min="0" max="100" step="5" value="10">
 <div class="bars" id="budbars"></div><p class="small" id="budtxt" aria-live="polite"></p></div>
+<div class="box rbox" id="calbox"><h3>From score to chance</h3>
+<p class="small">The raw score ranks places but is not a chance. A calibration curve, fitted on regions the model never saw, turns it into one. Each row is a tenth of all places, from lowest to highest score: the chance we would say, and the share that really was unsafe. Close bars mean honest chances.</p>
+<div class="leg"><span><i class="lg-b"></i>Chance we would say</span><span><i class="lg-a"></i>Share really unsafe</span></div>
+<div class="bars dual" id="cal"></div><p class="small" id="calnote"></p></div>
+<p class="small rh" id="errnote"></p>
 <h3 class="rh">Which clues mattered most?</h3><p class="small">A longer bar means the model leaned on that clue more. This shows what the model used, not what causes arsenic.</p><div class="bars" id="imp"></div>
 <h3 class="rh">Check: shuffle one clue on unseen regions</h3><p class="small">How much ranking skill (ROC-AUC) falls when one clue is shuffled on the test regions. Fairer than the chart above, which favours clues with many different values. Near 0 means the other clues cover for it.</p><div class="bars" id="perm"></div>
 </section>
@@ -147,10 +153,12 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p class="label">Try your own values</p><h2>What if?</h2>
 <p class="small" id="wicap">Checking for the local server…</p>
 <div class="wislot" id="mapslot-wi"><p class="small" id="wimaphint" hidden>Click a square on the map to load that area's typical values into the sliders.</p></div>
+<div class="wipick off" id="wipick"><label class="k" for="wiarea">Or pick an area from the list (works with the keyboard)</label><select class="sel" id="wiarea"></select></div>
 <div class="wi off" id="wi">
 <div class="box wiout"><span class="k">Live score (0 to 1) · final model</span><div class="win" id="wiscore">–</div>
 <div class="witrack"><div class="fill" id="wifill"></div><div class="wicut" id="wicut"></div></div>
 <p class="small" id="wiread" aria-live="polite"></p>
+<p class="small" id="wichance" aria-live="polite"></p>
 <p class="small wioof" id="wioof" aria-live="polite"></p>
 <button class="btn" id="wireset" type="button">Reset to typical</button>
 <div class="wisave"><label class="k" for="winote">Note (optional)</label><input class="sel" id="winote" maxlength="300" placeholder="e.g. California, wetter soil">
@@ -170,6 +178,8 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p class="label">Saved runs</p><h2>Run history</h2>
 <p class="small" id="hcap">Checking for the local server…</p>
 <div class="hpick off" id="hpick"><label><span class="k">Run A</span><select class="sel" id="ha"></select></label><label><span class="k">Run B</span><select class="sel" id="hb"></select></label><a class="btn" id="hoa" href="/">Open run A</a><a class="btn" id="hob" href="/">Open run B</a></div>
+<div class="hnote off" id="hnotebox"><label class="k" for="hnote">Note for run B (what you changed or why)</label><input class="sel" id="hnote" maxlength="300" placeholder="e.g. leaf 30, same clues">
+<button class="btn" id="hsave" type="button">Save note</button><span class="small" id="hsaved" aria-live="polite"></span></div>
 <div class="tbl off" id="hwrap"></div>
 </section>
 

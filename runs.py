@@ -43,9 +43,26 @@ def list_runs(root):
         except (OSError, ValueError) as e:
             print(f"Skipped run {d.name}: {e}")
             continue
+        note = d / "note.txt"
         out.append({"id": d.name, "meta": r.get("meta", {}), "metrics": r.get("metrics", []),
-                    "importance": r.get("importance", [])})
+                    "importance": r.get("importance", []),
+                    "note": note.read_text(encoding="utf-8") if note.is_file() else ""})
     return out
+
+
+NOTE_MAX = 300
+
+
+def set_note(root, rid, note):
+    """Save a short note with a run (runs/<id>/note.txt). An empty note clears it."""
+    if not isinstance(note, str):
+        raise ValueError("note must be text")
+    note = note.strip()
+    if len(note) > NOTE_MAX:
+        raise ValueError(f"note is longer than {NOTE_MAX} characters")
+    if not run_page(root, rid):  # also the path guard: only real run ids
+        raise ValueError("no such run")
+    (pathlib.Path(root) / rid / "note.txt").write_text(note, encoding="utf-8")
 
 
 def run_page(root, rid):

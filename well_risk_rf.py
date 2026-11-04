@@ -299,7 +299,7 @@ def cells_payload(df, lat, lon, target, thr, cell_deg=2.0, min_n=30, n_top=12):
     return cells, areas, hot
 
 
-def whatif_payload(df, lat, lon, feats, cell_deg=2.0, oof=None):
+def whatif_payload(df, lat, lon, feats, cell_deg=2.0, oof=None, oof_chance=None):
     """Slider ranges and per-square starting values for the page's what-if panel.
     ranges[f] = [min, 1st percentile, median, 99th percentile, max]
     cells[i] = median of each feature in map square i (same order as cells_payload)
@@ -314,6 +314,8 @@ def whatif_payload(df, lat, lon, feats, cell_deg=2.0, oof=None):
            "cells": [[round(float(v), 4) for v in row] for row in med.values]}
     if oof is not None:
         out["oof"] = [round(float(v), 3) for v in pd.Series(oof).groupby(keys).median().values]
+    if oof_chance is not None:  # mean, not median: the share of a square's places expected to be unsafe
+        out["oof_chance"] = [round(float(v), 3) for v in pd.Series(oof_chance).groupby(keys).mean().values]
     return out
 
 
@@ -348,6 +350,35 @@ def hist_bins(values, thr):
     bar = np.clip(np.searchsorted(edges, np.clip(values, 0, None), side="left") - 1, 0, None)  # 0 goes in the first bar
     counts = np.bincount(bar, minlength=len(labels))
     return [[l, int(c)] for l, c in zip(labels, counts)]
+
+
+def errors_payload(df, lat, lon, y, p, cutoff, cell_deg=2.0):
+    """Where the model is wrong, per map square (same order as cells_payload), at `cutoff`:
+    [[unsafe places, unsafe places missed, safe places flagged], ...]. Uses out-of-fold scores."""
+    flag = p >= cutoff
+    d = _grid(df, lat, lon, cell_deg).assign(u=y == 1, miss=(y == 1) & ~flag, fa=(y == 0) & flag)
+    g = d.groupby(["gx", "gy"])[["u", "miss", "fa"]].sum()
+    return [[int(v) for v in row] for row in g.values]
+
+
+def calibrate(y, p, tests, bins=10):
+    """Turn risk scores into chances with isotonic regression (a step curve that only goes up).
+    Honest check: each test fold is mapped by a curve fitted on the other folds only.
+    Returns the curve fitted on all scores (for the page), the cross-fitted chances,
+    Brier scores (mean squared error of a chance: lower is better) and a table per score group:
+    [[mean score, mean chance, share actually unsafe, places]]."""
+    from sklearn.isotonic import IsotonicRegression
+    from sklearn.metrics import brier_score_loss
+    iso = lambda: IsotonicRegression(y_min=0, y_max=1, out_of_bounds="clip")
+    cal = np.zeros(len(y))
+    for te in tests:
+        rest = np.setdiff1d(np.arange(len(y)), te)
+        cal[te] = iso().fit(p[rest], y[rest]).predict(p[te])
+    groups = np.array_split(np.argsort(p), bins)  # equal-size groups from lowest to highest score
+    table = [[round(float(p[g].mean()), 3), round(float(cal[g].mean()), 3), round(float(y[g].mean()), 3), int(len(g))]
+             for g in groups if len(g)]
+    return {"model": iso().fit(p, y), "chance": cal, "table": table,
+            "brier_raw": float(brier_score_loss(y, p)), "brier_cal": float(brier_score_loss(y, cal))}
 
 
 def run_info(csv_path):
@@ -403,6 +434,8 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
                  "f1_at_0.5": round(float(m_sp["F1@0.5"]), 3), "best_f1": round(float(m_sp["best F1"]), 3),
                  "best_f1_cutoff": round(float(m_sp["best-F1 cutoff"]), 3),
                  "f1_honest": round(sp["f1h"][0], 3), "f1_honest_cutoff": round(sp["f1h"][1], 3),
+                 "brier_raw": round(sp["cal"]["brier_raw"], 4), "brier_cal": round(sp["cal"]["brier_cal"], 4),
+                 "brier_base": round(float(y.mean() * (1 - y.mean())), 4),
                  "features": list(feats), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                  **target_summary(df[args.target].values), **run_info(args.csv)},
         "hist": hist_bins(df[args.target].values, thr),
@@ -413,13 +446,15 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
         "perm_importance": sp["perm"],
         "baselines": sp["base"],
         "budget": budget_table(y, p_sp),
+        "calibration": sp["cal"]["table"],
         "cells": cells,
+        "errors": errors_payload(df, args.lat, args.lon, y, p_sp, float(m_sp["best-F1 cutoff"]), args.cell_deg),
         "areas": areas,
         "hotspots": hot,
         "ph": ph,
         "countries": countries,
         "ph_util": util.get("PH"),
-        "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg, p_sp),
+        "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg, p_sp, sp["cal"]["chance"]),
     }
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
@@ -523,6 +558,9 @@ def main():
           "f1h": honest_f1(y, p_sp, tests_sp)}
     print(f"\nSPATIAL CV over {len(runs_m)} layouts: ROC-AUC {sp['mean']['ROC-AUC']:.3f} ± {sp['sd']['ROC-AUC']:.3f}")
     print(f"F1 with a cutoff chosen on the other folds: {sp['f1h'][0]:.3f} (best possible {m_sp['best F1']:.3f})")
+    sp["cal"] = calibrate(y, p_sp, tests_sp)
+    print(f"Brier score (lower is better): raw scores {sp['cal']['brier_raw']:.4f}, "
+          f"calibrated chances {sp['cal']['brier_cal']:.4f}, always guessing the base rate {y.mean() * (1 - y.mean()):.4f}")
     pm = pd.DataFrame(drops_sp, columns=feats)
     sp["perm"] = sorted([[f, round(float(pm[f].mean()), 4), round(float(pm[f].std(ddof=0)), 4)] for f in feats],
                         key=lambda r: -r[1])
@@ -536,7 +574,8 @@ def main():
     print("\nFeature importance (impurity-based; treat as a rough guide):")
     print(imp.round(3).to_string())
     if args.model:
-        save_model(args.model, {"model": rf, "features": feats})
+        # the calibrator maps a raw score to a chance; it was fitted on region-test scores
+        save_model(args.model, {"model": rf, "features": feats, "calibrator": sp["cal"]["model"]})
         print(f"Wrote {args.model} (used by serve.py for what-if predictions)")
 
     # ranked testing list using out-of-fold spatial predictions

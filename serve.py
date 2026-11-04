@@ -165,6 +165,11 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, '{"error":"forbidden"}')
         if self.path in ("/predict", "/predictions"):
             return self._predict(save=self.path == "/predictions")
+        if self.path == "/predictions/hide":
+            return self._small_write(lambda b: saved_predictions.hide(PREDS, b.get("line")))
+        if self.path.startswith("/runs/") and self.path.endswith("/note"):
+            rid = self.path[len("/runs/"):-len("/note")]
+            return self._small_write(lambda b: runs.set_note(RUNS, rid, b.get("note")))
         if self.path != "/run":
             return self._send(404, '{"error":"not found"}')
         try:
@@ -191,6 +196,17 @@ class H(BaseHTTPRequestHandler):
             raise ValueError("body too large")
         return json.loads(self.rfile.read(n))
 
+    def _small_write(self, action):
+        """POST with a small JSON object body that `action(body)` checks and saves. 400 on bad input."""
+        try:
+            body = self._body()
+            if not isinstance(body, dict):
+                raise ValueError("expected a JSON object")
+            action(body)
+        except ValueError as e:
+            return self._send(400, json.dumps({"error": str(e)}))
+        self._send(200, '{"ok":true}')
+
     def _predict(self, save=False):
         """POST /predict: body = feature values. POST /predictions: body = {values, note, source}, saved."""
         try:
@@ -210,6 +226,7 @@ class H(BaseHTTPRequestHandler):
                     return self._send(409, '{"error":"a run is in progress; save again when it finishes"}')
             with MODEL_LOCK:
                 score = MODEL.score(values)
+                chance = MODEL.chance(score)
                 feats = MODEL.features()
         except FileNotFoundError:
             return self._send(409, '{"error":"no model yet: click Run experiment once"}')
@@ -219,11 +236,12 @@ class H(BaseHTTPRequestHandler):
             print(f"predict failed: {e!r}")
             return self._send(500, json.dumps({"error": "prediction failed, see the server window"}))
         if not save:
-            return self._send(200, json.dumps({"score": round(score, 4)}))
+            return self._send(200, json.dumps({"score": round(score, 4),
+                                               "chance": None if chance is None else round(chance, 4)}))
         latest = runs.list_runs(RUNS)[:1]
         rec = saved_predictions.add(PREDS, dict(zip(feats, predict.clean(values, feats))), score,
                                     latest[0]["meta"].get("best_f1_cutoff") if latest else None,
-                                    latest[0]["id"] if latest else None, note, source)
+                                    latest[0]["id"] if latest else None, note, source, chance=chance)
         self._send(200, json.dumps(rec))
 
 

@@ -26,8 +26,24 @@ vw.innerHTML=V.map(function(v,i){return '<button class="toggle" type="button" da
 function setView(i){vb.apply(0,V[i][1]);[].forEach.call(vw.children,function(b,j){b.classList.toggle('on',i===j);b.setAttribute('aria-pressed',i===j)})}
 vw.addEventListener('click',function(e){var b=e.target.closest('button');if(b)setView(+b.dataset.v)});
 setView(0);
-document.getElementById('mapcap').textContent='Each square is '+CD+'° × '+CD+'° (about '+Math.round(CD*111)+' km across). A stronger color means a larger share of its measured locations were over '+thr+' µg/L. A faint outline means fewer than 5 measurements, so treat it with care. Area names come from the nearest populated place and can be off near borders and coasts. Hover or tap a square for details, or use the buttons to zoom.';
-document.getElementById('mapleg').innerHTML=[0,25,50,75,100].map(function(p){return '<span><i style="background:var(--accent);opacity:'+(.12+.88*p/100)+'"></i>'+p+'% over the limit</span>'}).join('');
+// what the colour shows: the share over the limit, or where the model goes wrong (out-of-fold scores, at the best-F1 cutoff)
+var E=(DATA&&DATA.errors&&DATA.errors.length===C.length)?DATA.errors:null,MODE=0,ecut=DATA&&DATA.meta&&DATA.meta.best_f1_cutoff;
+var MODES=[['Share over the limit',function(c){return c[3]},'over the limit'],
+['Unsafe places the model missed',function(c,e){return e[0]?e[1]/e[0]:null},'of unsafe places missed'],
+['Safe places it flagged',function(c,e){var safe=c[2]-e[0];return safe?e[2]/safe:null},'of safe places flagged']];
+var CAPS=['A stronger color means a larger share of its measured locations were over '+thr+' µg/L.',
+'A stronger color means the model missed more of the unsafe places there: it scored them below the cutoff ('+ecut+') when tested on unseen regions. Empty squares have no unsafe places.',
+'A stronger color means the model flagged more of the safe places there (score at or above the cutoff, '+ecut+'), which would waste tests. Empty squares have no safe places.'];
+function paint(m){MODE=m;[].forEach.call(mp.querySelectorAll('rect[data-i]'),function(r){var i=+r.dataset.i,v=MODES[m][1](C[i],E?E[i]:null);
+r.setAttribute('fill-opacity',v==null?0:.12+.88*v);r.setAttribute('fill',v==null?'none':'var(--accent)')});
+document.getElementById('mapcap').textContent='Each square is '+CD+'° × '+CD+'° (about '+Math.round(CD*111)+' km across). '+CAPS[m]+' A faint outline means fewer than 5 measurements, so treat it with care. Area names come from the nearest populated place and can be off near borders and coasts. Hover or tap a square for details, or use the buttons to zoom.';
+document.getElementById('mapleg').innerHTML=[0,25,50,75,100].map(function(p){return '<span><i class="mlg" data-o="'+p+'"></i>'+p+'% '+MODES[m][2]+'</span>'}).join('');
+[].forEach.call(document.querySelectorAll('#mapleg .mlg'),function(i){i.style.opacity=.12+.88*i.dataset.o/100});
+[].forEach.call(document.getElementById('mapmode').children,function(b,j){b.classList.toggle('on',j===m);b.setAttribute('aria-pressed',j===m)})}
+var mm=document.getElementById('mapmode');
+if(E){mm.innerHTML=MODES.map(function(x,i){return '<button class="toggle" type="button" data-m="'+i+'">'+x[0]+'</button>'}).join('');mm.classList.remove('off');
+mm.addEventListener('click',function(e){var b=e.target.closest('button');if(b)paint(+b.dataset.m)})}
+paint(0);
 var tip=document.createElement('div');tip.id='tip';document.body.appendChild(tip);
 var cur=null;
 function hide(){tip.style.display='none';if(cur){cur.classList.remove('on');cur=null}}
@@ -35,7 +51,7 @@ function fm(v){return v>=100?Math.round(v):v>=10?v.toFixed(1):v.toFixed(2)}
 function show(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r){hide();return}
 if(cur!==r){if(cur)cur.classList.remove('on');cur=r;r.classList.add('on')}
 var c=C[r.dataset.i],lo=c[0]*CD-180,la=90-c[1]*CD,nm=AR[c[6]];
-tip.innerHTML=(nm?'<strong>'+esc(nm)+'</strong>'+(c[7]?'<span>+ '+c[7]+' nearby area'+(c[7]>1?'s':'')+'</span><br>':''):'')+'<b>'+Math.round(c[3]*100)+'%</b> over the limit<br>'+c[2].toLocaleString()+' measurements'+(c[2]<5?' (few, so less reliable)':'')+'<br>median '+fm(c[4])+' · highest '+fm(c[5])+' µg/L<br><span>lon '+lo+'° to '+(lo+CD)+'° · lat '+(la-CD)+'° to '+la+'°</span>';
+tip.innerHTML=(nm?'<strong>'+esc(nm)+'</strong>'+(c[7]?'<span>+ '+c[7]+' nearby area'+(c[7]>1?'s':'')+'</span><br>':''):'')+'<b>'+Math.round(c[3]*100)+'%</b> over the limit<br>'+c[2].toLocaleString()+' measurements'+(c[2]<5?' (few, so less reliable)':'')+'<br>median '+fm(c[4])+' · highest '+fm(c[5])+' µg/L<br>'+(E?'model missed '+E[r.dataset.i][1]+' of '+E[r.dataset.i][0]+' unsafe · flagged '+E[r.dataset.i][2]+' of '+(c[2]-E[r.dataset.i][0])+' safe<br>':'')+'<span>lon '+lo+'° to '+(lo+CD)+'° · lat '+(la-CD)+'° to '+la+'°</span>';
 tip.style.display='block';var w=tip.offsetWidth,h=tip.offsetHeight,x=e.clientX+14,y=e.clientY+14;
 if(x+w>innerWidth-8)x=e.clientX-w-14;if(y+h>innerHeight-8)y=e.clientY-h-14;tip.style.left=x+'px';tip.style.top=y+'px'}
 mp.addEventListener('pointermove',show);mp.addEventListener('pointerdown',show);mp.addEventListener('pointerleave',hide);
@@ -57,7 +73,7 @@ hotEl.addEventListener('click',function(e){var r=rowOf(e);if(r){hl(+r.dataset.r)
 hotEl.addEventListener('keydown',function(e){var r=rowOf(e);if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hl(+r.dataset.r);zoomTo(+r.dataset.r)}});
 var CT=(DATA&&DATA.countries)||[],cw=document.getElementById('cwrap');
 function pc(v){return v==null?'\u2014':Math.round(v*100)+'%'}
-if(!CT.length){cw.style.display='none'}else{
+if(!CT.length){document.getElementById('ccap').textContent='The country table needs the optional reverse_geocoder and pycountry packages (pip install -r requirements.txt), then a new run.';document.getElementById('ctbl').hidden=true}else{
 var cols=['COUNTRY','LOCATIONS','OVER LIMIT','MEDIAN (\u00b5g/L)','HIGHEST (\u00b5g/L)','GROUNDWATER USE, RURAL','GROUNDWATER USE, URBAN'],sk=1,sd=-1,ct=document.getElementById('ctbl');
 document.getElementById('ccap').textContent='All '+CT.length+' countries in the data set. Dimmed rows have fewer than 30 measurements, so their shares are unreliable. Groundwater use comes from the second data file (116 countries); a dash means the country is not in it. Click a column heading to sort.';
 var drawC=function(){var rows=CT.slice().sort(function(a,b){var x=a[sk],y=b[sk];if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*sd});
