@@ -185,7 +185,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div class="say">
 <p>First, a single decision tree. Easy to read, but unstable. A small change in the data can grow a very different tree. A forest keeps the strength and averages out the instability. One person’s opinion versus a panel.</p>
 <p>Second, logistic regression. It assumes each clue pushes risk steadily up or down. It needs rescaled inputs and hand-made combination terms. It is a good baseline: a simple model to beat. On the same regions it scored 0.71 against the forest’s 0.74.</p>
-<p>Third, gradient boosting. It builds trees one after another, each fixing the last one’s mistakes. It can be more accurate, but it needs more tuning and reacts more to noisy data. In our test it came close: 0.73 against the forest’s 0.74, and it was not tuned. So we call the forest a solid, explainable choice, not a clear winner.</p>
+<p>Third, gradient boosting. It builds trees one after another, each fixing the last one’s mistakes. It can be more accurate, but it needs more tuning and reacts more to noisy data. In our test it came close: 0.73 against the forest’s 0.74. We then tuned it over 12 settings, and the best reached 0.72, still below the forest. So the forest stays: it scored best and is easier to explain.</p>
 <p>One more point about testing. Neighbouring places have similar arsenic. If we test on random rows, the model sees the neighbours during training, and the score looks too good. So we test on whole regions the model never saw. With random rows, the score is 0.86. With unseen regions, it is 0.73, averaged over 5 different region layouts, give or take 0.01. We report 0.73.</p>
 <p>To close: arsenic is invisible and costly to test for. Our Random Forest ranks places by risk. On regions it never saw, its top 10 percent had 43 unsafe places in every 100, against 19 for random picking. So testing can start where risk is highest. Thank you. We are ready for questions.</p>
 </div>
@@ -444,11 +444,11 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Limit.</b> A new limit changes the share of unsafe places. Scores are only comparable between runs with the same limit.</li>
 <li><b>Leaves.</b> Bigger leaves help: leaf 30 scored 0.733 against 0.716 for the old leaf 3. Each leaf then averages more places, which smooths out noise. Leaf 30 is now the default.</li>
 <li><b>Buffer zone.</b> Dropping training places within 100 km of the test regions lowers the score from 0.73 to 0.71 (leaf 30). So part of the region test’s score still comes from neighbours at region edges. The most honest number is about 0.71.</li>
-<li><b>Clues.</b> All 51 clues: 0.729. Without the top two of our 11 (earlier trials) the score falls only from 0.71 to 0.69. Other clues fill in, because many carry similar information (rain, dryness and water loss overlap).</li>
+<li><b>Clues.</b> With leaf 30, all 51 clues: 0.736 against 0.733 for our 11, within the noise (Documentations/experiments_clues_leaf30.md). We kept 11: easier to explain, and What if? stays usable. Without the top two of our 11 (earlier trials) the score falls only from 0.71 to 0.69. Other clues fill in, because many carry similar information (rain, dryness and water loss overlap).</li>
 </ul>
 <p><b>Rule for the lab:</b> change one thing, run, then compare in History. Write down the settings with every number.</p>
 <h3 class="gh">Activity 3 · Compare with other algorithms</h3>
-<p>The system only runs Random Forest. We tested the others separately on the same regions (table above). If asked to show it, say so honestly and explain the result. The single tree is far weaker (0.60). Logistic regression is close (0.71 vs 0.73). With leaf 30 the forest edges gradient boosting (0.742 vs 0.728; top 10%: 48% vs 47%), but boosting was not tuned. Say that plainly: the forest is a solid choice, not a clear winner. The page now shows this table on every run.</p>
+<p>The system only runs Random Forest. We tested the others separately on the same regions (table above). If asked to show it, say so honestly and explain the result. The single tree is far weaker (0.60). Logistic regression is close (0.71 vs 0.73). With leaf 30 the forest edges gradient boosting (0.742 vs 0.728; top 10%: 48% vs 47%). Tuning boosting over 12 settings did not close the gap (best 0.720 vs 0.733 on 3 layouts; Documentations/experiments_boosting.md). Say it plainly: the forest won, by a small margin. The page now shows this table on every run.</p>
 <h3 class="gh">Activity 4 · What if?</h3>
 <ol class="steps">
 <li>Open Lab · What if?. Click a dark square on the map, for example in Bangladesh. Note the score.</li>
@@ -503,7 +503,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>Why is it not higher?</dd>
 <dt>You</dt><dd>Arsenic also depends on local geology and well depth, which our 11 clues do not fully capture. And the data mixes studies, methods and years.</dd>
 <dt>Panel</dt><dd>How would you raise it?</dd>
-<dt>You</dt><dd>We already did one step: bigger leaves raised it from 0.71 to 0.73. Next: all 51 clues, a tuned gradient boosting model, and local measurements, which would help most.</dd>
+<dt>You</dt><dd>We tried three things. Bigger leaves raised it from 0.71 to 0.73. All 51 clues added only 0.003, within the noise. Tuned gradient boosting did not beat the forest. So the next real gain needs better data: local measurements and well depth.</dd>
 </dl></div>
 <div><h3>Chain 3 · The cutoff</h3><dl class="dlg">
 <dt>Panel</dt><dd>When does the model call a place unsafe?</dd>
@@ -581,7 +581,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>Then why not use the simpler model?</dd>
 <dt>You</dt><dd>Fair point. The forest needs no rescaling, finds combinations by itself and ranks the top of the list better (48% vs 36% unsafe in the top 10%). For triage, the top of the list matters most.</dd>
 <dt>Panel</dt><dd>Why not gradient boosting, which often wins?</dd>
-<dt>You</dt><dd>We tested it. Untuned, it scored 0.73 against our forest’s 0.74 (top 10%: 47% vs 48%). A tuned boosting model could catch up, so it is a fair next step.</dd>
+<dt>You</dt><dd>We tested and tuned it. Untuned, it scored 0.73 against our forest’s 0.74. Over 12 tuned settings, the best reached 0.720 against the forest’s 0.733 on the same layouts. The forest stays.</dd>
 </dl></div>
 </div>
 </section>
@@ -618,7 +618,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>No Philippine data.</b> Use here would need local checks.</li>
 <li><b>Biased sampling.</b> Testing happened where people suspected problems.</li>
 <li><b>Scores are not chances.</b> Class weights shift them.</li>
-<li><b>Light tuning.</b> We tuned only the leaf size (0.71 to 0.73). Gradient boosting, close behind, was not tuned at all.</li>
+<li><b>Light tuning.</b> We tuned the forest’s leaf size (0.71 to 0.73) and 12 gradient boosting settings (none beat the forest). Wider searches might still find a little more.</li>
 <li><b>Edge leak.</b> With a 100 km buffer around test regions, the score falls from 0.73 to 0.71.</li>
 <li><b>Importance is not cause.</b> It shows what the model leaned on.</li>
 </ul>

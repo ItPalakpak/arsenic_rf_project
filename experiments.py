@@ -4,8 +4,8 @@ Experiments on the region test (spatial CV): forest settings, clue sets, buffer 
 Every row uses the same region layouts, so rows are comparable. Results go to
 Documentations/experiments.md. Nothing here changes the model the page uses.
 
-  python experiments.py                    # all three groups, 3 layouts each (about 15 to 30 min)
-  python experiments.py --only buffer --layouts 1
+  python experiments.py                    # all four groups, 3 layouts each (about 30 to 60 min)
+  python experiments.py --only buffer --layouts 1 --out Documentations/experiments_buffer.md
 """
 import argparse
 import pathlib
@@ -29,6 +29,12 @@ def forest(trees=100, **kw):
     return RandomForestClassifier(**s)
 
 
+def boosting(**kw):
+    """Gradient boosting with a fixed 300 rounds: only the listed settings vary, so rows stay comparable."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    return HistGradientBoostingClassifier(max_iter=300, class_weight="balanced", random_state=0, **kw)
+
+
 def score(df, y, feats, layouts, blocks, model, buffer_km=0.0):
     """Mean and spread over region layouts of ROC-AUC and precision in the riskiest 10%."""
     coords, auc, p10 = df[["Latitude", "Longitude"]].values, [], []
@@ -45,7 +51,7 @@ def main():
     a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
     a.add_argument("--layouts", type=int, default=3)
     a.add_argument("--blocks", type=int, default=100)
-    a.add_argument("--only", choices=["settings", "clues", "buffer"])
+    a.add_argument("--only", choices=["settings", "clues", "buffer", "boosting"])
     a.add_argument("--out", default=str(pathlib.Path(__file__).with_name("Documentations") / "experiments.md"))
     args = a.parse_args()
 
@@ -62,6 +68,10 @@ def main():
                                                                                  "pyroclastic", "quaternary"))], forest(), 0),
                   (f"all {len(every)} clues", every, forest(), 0)],
         "buffer": [(f"buffer {km} km", BASE, forest(), km) for km in (0, 50, 100, 250)],
+        "boosting": [("forest, leaf 30 (current)", BASE, forest(), 0)] + [
+            (f"boosting, rate {lr}, leaves {nl}, leaf size {ml}", BASE, boosting(learning_rate=lr, max_leaf_nodes=nl,
+                                                                               min_samples_leaf=ml), 0)
+            for lr in (0.05, 0.1) for nl in (15, 31, 63) for ml in (20, 100)],
     }
     lines = [f"# Experiments on the region test\n",
              f"Run {time.strftime('%Y-%m-%d %H:%M')}. {args.blocks} regions, 5 rounds, {args.layouts} region layouts, "
