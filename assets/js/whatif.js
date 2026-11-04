@@ -12,6 +12,11 @@ function sync(){var odd=[];rows.forEach(function(row,i){var f=F[i],r=R[f],v=+row
 document.getElementById('wiwarn').textContent=odd.length?'Unusual value for: '+odd.join(', ')+'. Few or no real places look like this, so the model is guessing.':''}
 function show(s){document.getElementById('wiscore').textContent=s.toFixed(2);document.getElementById('wifill').style.width=(s*100)+'%';
 document.getElementById('wiread').textContent=s>=cut?'Above the cutoff ('+cut+'): the model would put a place like this on the "test first" list.':'Below the cutoff ('+cut+'): the model would not put a place like this on the "test first" list.'}
+// the final model trained on every map square, so a square's honest score is its out-of-fold one
+var oo=document.getElementById('wioof'),sq=null;
+function tested(i){sq=i;var o=W.oof?W.oof[i]:null;if(o==null){oo.textContent='';return}
+oo.innerHTML='<b>Tested score for this square: '+o.toFixed(2)+'</b> ('+(o>=cut?'above':'below')+' the cutoff). Its places got this typical score from models that never saw their region. Use it for this real place: the live score above comes from a model that trained on it.'}
+function untested(){if(sq!==null&&oo.textContent)oo.textContent='Sliders changed: the tested score no longer applies. The live score is the final model\'s estimate.';sq=null}
 function fail(msg){box.classList.add('off');cap.textContent=msg;placeMap()}
 // wait until the slider rests, and ignore answers to older requests
 function ask(){clearTimeout(t);t=setTimeout(function(){var my=++seq;
@@ -20,9 +25,9 @@ if(x[0]!==200)return fail(x[1].error||'Prediction failed.');
 if(box.classList.contains('off')){box.classList.remove('off');placeMap()}cap.textContent='Move a slider or click a square on the map. The score updates as you go. A red value means few real places look like that.';show(x[1].score);if(!listed){listed=true;list()}
 }).catch(function(){if(my===seq)fail('What if? needs the local server: run python serve.py, then open http://localhost:8000.')})},150)}
 function set(vals){rows.forEach(function(row,i){row.querySelector('input').value=vals[i]});sync();ask()}
-sl.addEventListener('input',function(){edited=true;sync();ask()});
+sl.addEventListener('input',function(){edited=true;untested();sync();ask()});
 document.getElementById('wicut').style.left=(cut*100)+'%';
-document.getElementById('wireset').onclick=function(){set(F.map(function(f){return R[f][2]}));src='';edited=false;document.getElementById('wimap').textContent=''};
+document.getElementById('wireset').onclick=function(){set(F.map(function(f){return R[f][2]}));src='';edited=false;sq=null;oo.textContent='';document.getElementById('wimap').textContent=''};
 // where the slider values came from, saved with the prediction
 function origin(){return src?src+(edited?' (changed)':''):(edited?'custom values':'typical values')}
 var lt=document.getElementById('wiltbl'),D='—';
@@ -35,14 +40,14 @@ lt.innerHTML='<table><thead><tr><th>Saved</th><th>Note</th><th>Starting point</t
 return '<tr><td>'+esc(p.saved_at)+'</td><td>'+esc(p.note||D)+'</td><td>'+esc(p.source||D)+'</td><td class="n">'+p.score.toFixed(2)+'</td><td>'+(p.above_cutoff==null?D:(p.above_cutoff?'above ':'below ')+p.cutoff)+'</td><td>'+esc(p.run_id||D)+'</td><td><button class="btn" type="button" data-p="'+i+'">Load</button></td></tr>'}).join('')+'</tbody></table>'
 }).catch(function(){document.getElementById('wilcap').textContent='Could not read saved predictions. Is serve.py still running?'})}
 lt.addEventListener('click',function(e){var b=e.target.closest('button[data-p]');if(!b)return;var p=PL[+b.dataset.p];
-set(F.map(function(f){return p.values[f]!=null?p.values[f]:R[f][2]}));src=p.source||'saved prediction';edited=false;
+set(F.map(function(f){return p.values[f]!=null?p.values[f]:R[f][2]}));src=p.source||'saved prediction';edited=false;sq=null;oo.textContent='';
 document.getElementById('wimap').textContent='';document.getElementById('whatif').scrollIntoView({behavior:RM?'auto':'smooth'})});
 document.getElementById('wisave').onclick=function(){var b=this,st=document.getElementById('wisaved'),nt=document.getElementById('winote');b.disabled=true;st.textContent='Saving…';
 fetch('/predictions',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({values:V,note:nt.value,source:origin()})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){b.disabled=false;
 if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}st.textContent='Saved (score '+x[1].score.toFixed(2)+').';nt.value='';list()
 }).catch(function(){b.disabled=false;st.textContent='Save failed. Is serve.py still running?'})};
 if(W.cells.length===C.length)mp.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r||box.classList.contains('off'))return;
-var i=+r.dataset.i,c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;
+var i=+r.dataset.i,c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;tested(i);
 var here=document.getElementById('mapbox').parentElement.id==='mapslot-wi';
 document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')});
 set(F.map(function(f){return R[f][2]}))})();/*/WHATIF*/

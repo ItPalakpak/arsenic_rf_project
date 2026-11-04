@@ -77,6 +77,15 @@ class HistogramTest(unittest.TestCase):
         self.assertEqual([l for l, _ in well_risk_rf.hist_bins(v, 10)],
                          ["0-1", "1-2", "2-5", "5-10", "10-50", "50-100", "100+"])
 
+    def test_bars_above_the_threshold_count_only_labelled_unsafe(self):
+        # the label rule is "> thr", so a value exactly at the threshold belongs to the bar below it
+        v = np.array([0.0, 1.0, 5.0, 10.0, 10.0, 10.5, 50.0, 100.0, 101.0])
+        for thr in (10, 2.5):
+            bins = well_risk_rf.hist_bins(v, thr)
+            first_over = next(i for i, (l, _) in enumerate(bins) if float(l.split("-")[0].rstrip("+")) >= thr)
+            self.assertEqual(sum(c for _, c in bins[first_over:]), int((v > thr).sum()), thr)
+            self.assertEqual(sum(c for _, c in bins), len(v), thr)
+
 
 class TargetSummaryTest(unittest.TestCase):
     def test_median_and_max_ignore_negative_sentinels(self):
@@ -97,6 +106,43 @@ class WhatifPayloadTest(unittest.TestCase):
         self.assertEqual(w["ranges"]["ph"][0], 6.0)
         self.assertEqual(w["ranges"]["ph"][4], 8.0)
         self.assertEqual(w["features"], FEATS)
+        self.assertNotIn("oof", w)
+
+    def test_tested_scores_line_up_with_map_cells(self):
+        df = pd.DataFrame({"lat": [1.0, 1.5, 11.0, 21.0], "lon": [1.0, 1.2, 11.0, -21.0],
+                           "ph": [6.0, 6.2, 7.0, 8.0], "rain": [100.0, 300.0, 500.0, 900.0]})
+        oof = np.array([0.1, 0.3, 0.5, 0.9])
+        w = well_risk_rf.whatif_payload(df, "lat", "lon", FEATS, 2.0, oof)
+        grid = well_risk_rf._grid(df, "lat", "lon", 2.0).assign(s=oof)
+        expected = [round(float(g.s.median()), 3) for _, g in grid.groupby(["gx", "gy"])]
+        self.assertEqual(w["oof"], expected)
+        self.assertEqual(len(w["oof"]), len(w["cells"]))
+
+
+class SaveModelTest(unittest.TestCase):
+    def test_replaces_the_file_and_leaves_no_temp_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / "model.joblib"
+            well_risk_rf.save_model(path, tiny_model())
+            well_risk_rf.save_model(path, tiny_model(flip=True))
+            self.assertLess(predict.Model(path).score({"ph": 8.5, "rain": 1000}), .2)
+            self.assertEqual([p.name for p in pathlib.Path(d).iterdir()], ["model.joblib"])
+
+
+class RunInfoTest(unittest.TestCase):
+    def test_checksum_follows_the_data_and_versions_are_listed(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "data.csv"
+            f.write_text("a,b\n1,2\n")
+            first = well_risk_rf.run_info(f)
+            f.write_text("a,b\n1,3\n")
+            second = well_risk_rf.run_info(f)
+        self.assertEqual(len(first["data_sha256"]), 64)
+        self.assertNotEqual(first["data_sha256"], second["data_sha256"])
+        self.assertEqual(set(first["versions"]), {"python", "pandas", "numpy", "scikit-learn"})
+
+    def test_demo_run_has_no_checksum(self):
+        self.assertIsNone(well_risk_rf.run_info(None)["data_sha256"])
 
 
 if __name__ == "__main__":

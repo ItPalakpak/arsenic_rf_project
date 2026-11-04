@@ -88,6 +88,7 @@ ul.ref{margin:0;padding-left:18px}ul.ref li{margin-bottom:8px;max-width:80ch}
 #hwrap th{cursor:default}#hwrap th:hover{color:inherit}#hwrap tr.grp td{font:600 .68rem var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-top:16px;border-bottom:2px solid var(--ink)}
 .wi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(14px,3vw,34px);align-items:start;margin-bottom:24px}
 .wiout{position:sticky;top:90px}.win{font:800 clamp(2.4rem,6vw,4rem)/1 var(--display);font-stretch:112%;margin:6px 0 12px}
+.wioof{border-left:4px solid var(--accent);padding-left:10px}.wioof:empty{display:none}
 .witrack{position:relative;height:22px;border:2px solid var(--ink);margin:0 0 12px}.wicut{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1px;background:var(--bad)}
 .wisl{display:grid;gap:14px}.wirow{display:grid;gap:4px;font-size:.84rem}.wirow .top{display:flex;justify-content:space-between;gap:10px}.wirow b{font-variant-numeric:tabular-nums}.wirow.out b{color:var(--bad)}
 .wirow input{width:100%;margin:0;accent-color:var(--accent)}.wirow .small{font-size:.72rem}#wiwarn{color:var(--bad)}

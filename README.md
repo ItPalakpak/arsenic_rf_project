@@ -97,8 +97,10 @@ through serve.py. To remove a run, move its folder out of `runs/`.
 Each button run also saves the final model to `model.joblib` (about 19 MB with 100 trees; only
 the latest is kept). The page's "What if?" section has one slider per clue: move them, or click a
 square on the map to load that area's typical values, and the risk score updates right away.
-Compare the score with the red cutoff line: the model weights safe and unsafe places equally, so
-its scores run high and are not a % chance. A red slider value means few real places look like that.
+Compare the score with the red cutoff line, not with 50%: unsafe places got extra weight in training,
+which shifts every score, so it is a ranking score, not a % chance. The final model has already seen
+every map square, so for a square the page also shows its "tested score" (from the models that never
+saw its region): use that one for known places. A red slider value means few real places look like that.
 What if? works only through serve.py, and only on the latest page (not on saved runs).
 
 To keep a prediction, type a note and click "Save this prediction". Saved predictions are listed

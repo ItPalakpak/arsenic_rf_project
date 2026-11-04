@@ -106,7 +106,7 @@
 
 <section class="sheet" data-n="04" data-name="Method" data-view="report" id="method">
 <p class="label">How it works, step by step</p><h2>Method</h2>
-<p>The model learns from places where arsenic was measured, then gives every place a chance (0 to 100%) of being over the limit. This run: <b id="cfg">100 trees, 100 regions</b>. Each step below shows the formula, then what it means in plain words.</p>
+<p>The model learns from places where arsenic was measured, then gives every place a risk score from 0 to 1: higher means test sooner. The score ranks places; it is not a percent chance. This run: <b id="cfg">100 trees, 100 regions</b>. Each step below shows the formula, then what it means in plain words.</p>
 <h3 style="margin-top:26px">The pipeline at a glance</h3>
 <p class="small">Every step of the model, from the data file to the ranked testing list. The dashed notes explain the details.</p>
 <!--DL--><div class="leg" id="dlbar"><button class="toggle" id="dlsvg" type="button">Download SVG</button><button class="toggle" id="dlpng" type="button">Download PNG</button><span class="small">SVG stays sharp at any size. PNG drops straight into Word or Google Docs.</span></div><!--/DL-->
@@ -143,9 +143,10 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p class="small" id="wicap">Checking for the local server…</p>
 <div class="wislot" id="mapslot-wi"><p class="small" id="wimaphint" hidden>Click a square on the map to load that area's typical values into the sliders.</p></div>
 <div class="wi off" id="wi">
-<div class="box wiout"><span class="k">Risk score (0 to 1)</span><div class="win" id="wiscore">–</div>
+<div class="box wiout"><span class="k">Live score (0 to 1) · final model</span><div class="win" id="wiscore">–</div>
 <div class="witrack"><div class="fill" id="wifill"></div><div class="wicut" id="wicut"></div></div>
 <p class="small" id="wiread" aria-live="polite"></p>
+<p class="small wioof" id="wioof" aria-live="polite"></p>
 <button class="btn" id="wireset" type="button">Reset to typical</button>
 <div class="wisave"><label class="k" for="winote">Note (optional)</label><input class="sel" id="winote" maxlength="300" placeholder="e.g. California, wetter soil">
 <button class="btn" id="wisave" type="button">Save this prediction</button><span class="small" id="wisaved" aria-live="polite"></span></div></div>
@@ -154,7 +155,8 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="off" id="wilist"><h3>Saved predictions</h3><p class="small" id="wilcap"></p><div class="tbl" id="wiltbl"></div>
 <p class="wicsv"><a class="btn off" id="wicsv" href="/predictions.csv" download>Download CSV</a></p></div>
 <div class="box"><h3>How to read this</h3>
-<p><b>A score, not a chance.</b> The model was trained to treat safe and unsafe places as equally important, so its scores run high. Compare the score with the red cutoff line, not with 50%.</p>
+<p><b>A score, not a chance.</b> Unsafe places got extra weight in training, which shifts every score. Compare the score with the red cutoff line, not with 50%.</p>
+<p><b>Known places: use the tested score.</b> The live score comes from the final model, which trained on every square on the map, so for a real square it is close to a lookup. The tested score comes from models that never saw that square's region.</p>
 <p><b>Clues, not causes.</b> Moving a slider shows how this model reacts, not what would happen to real groundwater.</p>
 <p><b>Areas, not wells.</b> Each slider set describes an area like those in the data, not one well. Click a square on the map to start from a real area.</p></div>
 </section>

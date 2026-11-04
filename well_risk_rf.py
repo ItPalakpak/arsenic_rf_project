@@ -208,15 +208,22 @@ def cells_payload(df, lat, lon, target, thr, cell_deg=2.0, min_n=30, n_top=12):
     return cells, areas, hot
 
 
-def whatif_payload(df, lat, lon, feats, cell_deg=2.0):
+def whatif_payload(df, lat, lon, feats, cell_deg=2.0, oof=None):
     """Slider ranges and per-square starting values for the page's what-if panel.
     ranges[f] = [min, 1st percentile, median, 99th percentile, max]
-    cells[i] = median of each feature in map square i (same order as cells_payload)"""
+    cells[i] = median of each feature in map square i (same order as cells_payload)
+    oof[i] = median spatial out-of-fold score of square i. The final model has seen every square,
+    so for a known square this is the honest score to compare with the cutoff."""
+    g = _grid(df, lat, lon, cell_deg)
+    keys = [g[c].values for c in ("gx", "gy")]
     q = df[feats].quantile([0, .01, .5, .99, 1])
     ranges = {f: [round(float(v), 4) for v in q[f]] for f in feats}
-    med = df[feats].groupby([_grid(df, lat, lon, cell_deg)[c].values for c in ("gx", "gy")]).median()
-    return {"features": list(feats), "ranges": ranges,
-            "cells": [[round(float(v), 4) for v in row] for row in med.values]}
+    med = df[feats].groupby(keys).median()
+    out = {"features": list(feats), "ranges": ranges,
+           "cells": [[round(float(v), 4) for v in row] for row in med.values]}
+    if oof is not None:
+        out["oof"] = [round(float(v), 3) for v in pd.Series(oof).groupby(keys).median().values]
+    return out
 
 
 def ph_comparison(df, lat, lon, target, thr, studies, radius_km=1500.0):
@@ -241,12 +248,40 @@ def ph_comparison(df, lat, lon, target, thr, studies, radius_km=1500.0):
 
 # -------------------------------------------------------------- export
 def hist_bins(values, thr):
-    """[[label, count], ...] for the page's histogram. The set keeps edges increasing for thr <= 5."""
+    """[[label, count], ...] for the page's histogram. The set keeps edges increasing for thr <= 5.
+    Bars include their upper edge (5-10 holds 10), matching the "> thr" label rule, so the bars from
+    thr upward count exactly the places labelled unsafe."""
     edges = sorted({0, 1, 2, 5, thr, 5 * thr, 10 * thr}) + [np.inf]
     fmt = lambda v: f"{v:g}"
     labels = [f"{fmt(edges[i])}-{fmt(edges[i+1])}" for i in range(len(edges) - 2)] + [f"{fmt(edges[-2])}+"]
-    counts = np.histogram(np.clip(values, 0, None), bins=edges)[0]
+    bar = np.clip(np.searchsorted(edges, np.clip(values, 0, None), side="left") - 1, 0, None)  # 0 goes in the first bar
+    counts = np.bincount(bar, minlength=len(labels))
     return [[l, int(c)] for l, c in zip(labels, counts)]
+
+
+def run_info(csv_path):
+    """Data checksum and library versions, so a changed number can be traced to a changed input."""
+    import hashlib
+    import platform
+    import sklearn
+    sha = None
+    if csv_path:
+        h = hashlib.sha256()
+        with open(csv_path, "rb") as f:
+            for block in iter(lambda: f.read(1 << 20), b""):
+                h.update(block)
+        sha = h.hexdigest()
+    return {"data_sha256": sha, "versions": {"python": platform.python_version(), "pandas": pd.__version__,
+                                             "numpy": np.__version__, "scikit-learn": sklearn.__version__}}
+
+
+def save_model(path, bundle):
+    """Write to a temp file, then swap it in, so serve.py never loads a half-written model."""
+    import os
+    import joblib  # installed with scikit-learn
+    tmp = pathlib.Path(str(path) + ".tmp")
+    joblib.dump(bundle, tmp, compress=3)
+    os.replace(tmp, path)
 
 
 def target_summary(values):
@@ -255,7 +290,7 @@ def target_summary(values):
     return {"target_median": round(float(np.median(v)), 2), "target_max": round(float(v.max()), 1)}
 
 
-def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw):
+def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw, p_sp):
     """Write everything the HTML report needs to one JSON file."""
     thr = args.threshold
     cells, areas, hot = cells_payload(df, args.lat, args.lon, args.target, thr, args.cell_deg, args.min_n)
@@ -273,7 +308,7 @@ def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw):
                  "f1_at_0.5": round(float(m_sp["F1@0.5"]), 3), "best_f1": round(float(m_sp["best F1"]), 3),
                  "best_f1_cutoff": round(float(m_sp["best-F1 cutoff"]), 3),
                  "features": list(feats), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
-                 **target_summary(df[args.target].values)},
+                 **target_summary(df[args.target].values), **run_info(args.csv)},
         "hist": hist_bins(df[args.target].values, thr),
         "metrics": [[n, round(float(m_rand[k]), 3), round(float(m_sp[k]), 3)] for n, k in pairs],
         "importance": [[k, round(float(v), 3)] for k, v in imp.items()],
@@ -283,7 +318,7 @@ def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw):
         "ph": ph,
         "countries": countries,
         "ph_util": util.get("PH"),
-        "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg),
+        "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg, p_sp),
     }
     with open(path, "w") as f:
         json.dump(out, f, separators=(",", ":"))
@@ -374,8 +409,7 @@ def main():
     print("\nFeature importance (impurity-based; treat as a rough guide):")
     print(imp.round(3).to_string())
     if args.model:
-        import joblib  # installed with scikit-learn
-        joblib.dump({"model": rf, "features": feats}, args.model, compress=3)
+        save_model(args.model, {"model": rf, "features": feats})
         print(f"Wrote {args.model} (used by serve.py for what-if predictions)")
 
     # ranked testing list using out-of-fold spatial predictions
@@ -383,7 +417,7 @@ def main():
     out.to_csv(args.out, index=False)
     print(f"\nWrote testing-priority list to {args.out}")
     if args.export_json:
-        export_results(args.export_json, df, y, feats, imp, m_rand, m_sp, args, n_raw)
+        export_results(args.export_json, df, y, feats, imp, m_rand, m_sp, args, n_raw, p_sp)
 
     try:
         import matplotlib
