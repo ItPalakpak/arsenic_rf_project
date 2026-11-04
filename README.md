@@ -37,6 +37,14 @@ another file. Country names are matched automatically; countries missing from th
 shows them beside the closest locations in the data set. To add a study, copy an entry and fill in
 its coordinates and reported shares. This is context only, not a test of the model.
 
+## Published Eawag map (optional)
+Eawag's own probability map can be compared with this model. Download `maps.zip` (about 4 GB) from
+https://opendata.eawag.ch/dataset/global-threat-of-arsenic-in-groundwater, then put
+`maps/probability_arsenic_gt_10ppb.tif` from it at `external/eawag/probability_arsenic_gt_10ppb.tif`
+(`external/` is git-ignored; same license note as the data). Install `rasterio` (in requirements.txt).
+The next run then adds: a "Eawag's published map" view on the map, its probability at each Philippine
+study site, and an agreement summary under Results. Without the file, runs work as before.
+
 ## Page layout
 A sidebar splits the page into the **Report** (Overview to People) and the **Lab** (What if?, Run
 history, Run experiment). Each section has its own link, e.g. `http://localhost:8000/#/report/method`
@@ -145,7 +153,7 @@ Leave out `--archive runs` if you do not want this run saved to the history.
 | report.html | Built page, from a previous run |
 | results.json | Output of the last run |
 | arsenic_concentrations_predictor_data.csv | Input data (see below) |
-| groundwater_utilization_by_country.csv | Groundwater use by country (joined into the by-country table) |
+| groundwater_utilization_by_country.csv | Share of municipal water from unmanaged groundwater, rural and urban, per country (UNICEF/WHO JMP, or FAO AQUASTAT) |
 | philippine_studies.json | Local studies used in the Philippine comparison (editable) |
 | presentation_script.html | Speaker script and Q&A cheat sheet |
 | requirements.txt | Python packages |

@@ -8,3 +8,12 @@ matplotlib==3.11.2
 # optional: adds area names (e.g. "Chittagong, Bangladesh") to the map hover box
 reverse_geocoder==1.5.1
 pycountry==26.2.16
+# optional: compare with Eawag's published probability map (external/eawag/*.tif)
+rasterio==1.4.4
+affine==3.0.1
+attrs==26.1.0
+certifi==2026.10.23
+click==8.5.0
+click-plugins==1.1.1.2
+cligj==0.7.2
+pyparsing==3.3.3

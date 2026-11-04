@@ -258,6 +258,11 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div class="say">
 <p>At the cutoff, the model misses 3,586 of the 10,727 unsafe places and flags 14,481 safe ones. The error map on the Data page shows where. Misses cluster in the United States and Europe, where unsafe places are rare and scattered: the model rarely expects them there.</p>
 </div>
+<h3 class="gh">Against the published Eawag map</h3>
+<div class="say">
+<p>Eawag published its own world map of the chance of arsenic over 10 µg/L. We read it at our 55,423 places that it covers. The two rankings agree moderately: a rank correlation of 0.64, and 36 percent of our riskiest tenth is also in theirs.</p>
+<p>Their map scores 0.95 on these places. That is not a fair contest: their model was trained on these same places, while our 0.73 comes from regions our model never saw. Their map also runs high here: it averages 34 percent where 19 percent are really unsafe.</p>
+</div>
 <h3 class="gh">The cutoff and F1</h3>
 <div class="say">
 <p>To say “test” or “skip” for a place, we need a cutoff on the score. F1 balances two things: how many flagged places are truly unsafe (precision) and how many unsafe places we flag (recall).</p>
@@ -298,13 +303,13 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Overview:</b> the question and the honest score.</li>
 <li><b>Data:</b> how arsenic values spread, and a world map in 2-degree squares (772 squares). Hover a square for its area, count and share over the limit.</li>
 <li><b>Highest-risk areas:</b> named areas with at least 30 measurements, ranked by share over the limit. Top: Santiago del Estero, Argentina (90% of 50), Buenos Aires (82% of 228), Castille and Leon, Spain (78% of 45).</li>
-<li><b>By country:</b> 74 countries, sortable, with groundwater use.</li>
+<li><b>By country:</b> 74 countries, sortable, with the share of municipal water from unmanaged groundwater.</li>
 <li><b>Method:</b> the flowchart, with SVG and PNG download.</li>
 <li><b>Results:</b> test A vs test B with spread, simpler models on the same regions, a budget slider, clue importance and the shuffle check.</li>
 <li><b>Model card:</b> one page with use, limits, results and how to reproduce them.</li>
-<li><b>Error map:</b> buttons above the Data map switch it to “unsafe places missed” or “safe places flagged”.</li>
+<li><b>Error map:</b> buttons above the Data map switch it to “unsafe places missed”, “safe places flagged” or “Eawag’s published map”.</li>
 <li><b>From score to chance:</b> in Results, the calibration check per tenth of places.</li>
-<li><b>Philippines:</b> local studies beside the nearest data.</li>
+<li><b>Philippines:</b> local studies beside the nearest data, and Eawag’s published probability at each site.</li>
 </ul></div>
 <div class="box"><h3>Lab (needs serve.py)</h3>
 <ul>
@@ -361,7 +366,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <table class="t">
 <tr><th>File</th><th>What it holds</th><th>Source</th></tr>
 <tr><td>arsenic_concentrations_predictor_data.csv</td><td>56,179 rows × 54 columns: latitude, longitude, arsenic (As_ppb) and 51 clues. About 14 MB.</td><td>Podgorski &amp; Berg (2020), Eawag, doi 10.25678/0001ZT. Paper: Science 368(6493), 845–850.</td></tr>
-<tr><td>groundwater_utilization_by_country.csv</td><td>Share of rural and urban drinking water from groundwater, per country.</td><td>Same Eawag package.</td></tr>
+<tr><td>groundwater_utilization_by_country.csv</td><td>Share of rural and urban municipal water that comes from unmanaged groundwater, per country.</td><td>Same Eawag package; from UNICEF/WHO JMP reports, or FAO AQUASTAT withdrawal where those are missing (then rural = urban).</td></tr>
 <tr><td>philippine_studies.json</td><td>Two local well studies: location, wells tested, share above 10 ppb.</td><td>Solis et al. (2020), Water 12(9), 2366. Apostol, Valenzuela &amp; Seposo (2022), Earth 3(1), 448–459.</td></tr>
 </table>
 <p class="small">References checked on Crossref (titles, authors, volumes match). The share figures in the JSON were not re-checked against the papers.</p>
@@ -417,8 +422,10 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div><h3>Is the data from one year?</h3><p>No. It combines studies from different years and methods. That is one source of noise.</p></div>
 <div><h3>Can we share the data?</h3><p>The repository lists no license. We use it for education only and point people to the DOI. We do not redistribute the file.</p></div>
 <div><h3>Why does the Philippines have no data?</h3><p>The source studies did not include Philippine points. The nearest data is in Taiwan: 919 km from Guagua, 1,029 km from Taal.</p></div>
+<div><h3>What does Eawag’s own map say about the Philippines?</h3><p>Their published map gives Guagua 58% and the Taal area 25% chance of arsenic over 10 µg/L. The local studies found 39% (Guagua) and 77 to 88% (Taal) of wells over the limit. So the map was close-ish for Guagua and far too low for Taal, where volcanic sources matter. It is a model estimate, not a measurement.</p></div>
+<div><h3>Can you score the Philippine sites with your model?</h3><p>Not yet. The studies publish only summary shares, and Eawag’s files hold no clue maps, only the output maps. We would need the 11 clue values at each site from their original global sources.</p></div>
 <div><h3>What does the Philippine comparison show then?</h3><p>Context only. Guagua: 38.7% of 101 wells above 10 ppb. Taal area: 88.5% of 26 wells (2020), 76.9% (2021). Within 1,500 km of each, the data set has 18 and 14 places, 56% and 64% above the limit. Those studies count wells; our data counts areas. It is not a test of the model.</p></div>
-<div><h3>How much of the Philippines uses groundwater?</h3><p>The country file lists 9.2% rural and 38.6% urban. Quote it as “according to the Eawag file”. We have not checked it against another source.</p></div>
+<div><h3>How much of the Philippines uses groundwater?</h3><p>The Eawag file says 9.2% of rural and 38.6% of urban municipal water comes from <i>unmanaged</i> groundwater (UNICEF/WHO JMP). That is not all groundwater use. Quote it as “according to the Eawag file”; we have not checked it against another source.</p></div>
 </div>
 </section>
 
@@ -569,7 +576,9 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>Then why show Philippine studies?</dd>
 <dt>You</dt><dd>To show the problem is local. Pampanga and Taal studies found wells above the limit.</dd>
 <dt>Panel</dt><dd>Could you test the model there?</dd>
-<dt>You</dt><dd>Yes, with local data: score the studied well sites, then check if high scores match unsafe wells. That needs the clue values for those sites.</dd>
+<dt>You</dt><dd>Yes, with local data: score the studied well sites, then check if high scores match unsafe wells. That needs the clue values for those sites, which Eawag’s files do not include.</dd>
+<dt>Panel</dt><dd>Is there any outside check at all?</dd>
+<dt>You</dt><dd>Eawag’s published map. It gives Guagua 58% and Taal 25%; the studies found 39% and 77 to 88%. It under-calls Taal badly, so even the published model struggles there.</dd>
 <dt>Panel</dt><dd>Would the region test predict how well that goes?</dd>
 <dt>You</dt><dd>Roughly. It tells us how the model does on unseen regions. A new country is an even bigger jump, so expect lower.</dd>
 </dl></div>
@@ -635,7 +644,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <ul class="flags">
 <li><b>Areas, not wells.</b> The model ranks areas. It cannot clear one well.</li>
 <li><b>Moderate skill.</b> 0.71 on unseen regions. Useful for ranking, not for final answers.</li>
-<li><b>No Philippine data.</b> Use here would need local checks.</li>
+<li><b>No Philippine data.</b> Use here would need local checks. Even Eawag’s published map gives Taal only 25%, against 77 to 88% found.</li>
 <li><b>Biased sampling.</b> Testing happened where people suspected problems.</li>
 <li><b>Chances are right on average, not per area.</b> Raw scores are not chances; calibrated chances under-call high-risk areas.</li>
 <li><b>Misses where arsenic is rare.</b> The error map shows most misses in the United States and Europe.</li>

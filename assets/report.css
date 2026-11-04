@@ -165,3 +165,4 @@ body{background:#fff}.stat,.stat .n,.stat .t{color:var(--ink)!important}.stat{ba
 .wipick{margin:0 0 18px;display:grid;gap:6px;max-width:520px}.wipick .sel{width:100%}
 .hnote{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 16px}.hnote label{flex-basis:100%}.hnote .sel{flex:1 1 280px}
 .wiact{white-space:nowrap}
+.ph-pub{margin-top:12px}

@@ -18,6 +18,8 @@ var K=DATA.calibration;
 if(!K){$('calbox').hidden=true}else{$('cal').innerHTML=K.map(function(k,i){return '<div class="pair">'+bar('Tenth '+(i+1)+' (score '+k[0].toFixed(2)+')',k[1],1,'b',Math.round(k[1]*100)+'%')+bar('',k[2],1,'',Math.round(k[2]*100)+'%')+'</div>'}).join('');
 $('calnote').textContent='Brier score (lower is better; 0 is perfect): raw scores '+m.brier_raw.toFixed(3)+', calibrated chances '+m.brier_cal.toFixed(3)+', always saying '+o(br)+'% '+m.brier_base.toFixed(3)+'. What if? shows the calibrated chance next to the score.'}
 $('errnote').innerHTML=DATA.errors?'<b>Where is it wrong?</b> The map under Data can show, per square, the unsafe places the model missed and the safe places it flagged. Use the buttons above the map.':'';
+var PU=m.published;
+$('pubnote').innerHTML=PU?'<b>Against Eawag’s published map.</b> At the same '+PU.n.toLocaleString()+' places, our ranking and theirs agree with a rank correlation of '+PU.spearman.toFixed(2)+' (1 = same order); '+Math.round(PU.top10_overlap*100)+'% of our riskiest 10% are also in theirs. Average chance: ours '+Math.round(PU.mean_ours*100)+'%, theirs '+Math.round(PU.mean_published*100)+'%. Their map scores ROC-AUC '+PU.auc_published.toFixed(2)+' here, but their model was trained on these same places, so that is not a fair contest with our '+f3(pick('ROC-AUC')[2])+' on unseen regions.':'';
 var PI=DATA.perm_importance;
 if(!PI){hide('perm')}else{var pmax=Math.max.apply(0,PI.map(function(p){return p[1]}).concat([1e-9]));
 $('perm').innerHTML=PI.map(function(p){return bar(FN[p[0]]||p[0],Math.max(p[1],0),pmax,'',(p[1]>=0?'−':'+')+Math.abs(p[1]).toFixed(3))}).join('')}

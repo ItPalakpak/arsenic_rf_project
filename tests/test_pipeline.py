@@ -113,6 +113,41 @@ class CalibrationTest(unittest.TestCase):
         self.assertTrue(np.all((out >= 0) & (out <= 1)))
 
 
+class PublishedMapTest(unittest.TestCase):
+    def test_reads_values_at_points_and_marks_gaps(self):
+        try:
+            import rasterio
+            from rasterio.transform import from_origin
+        except ImportError:
+            self.skipTest("rasterio not installed")
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "p.tif"
+            grid = np.array([[.1, .2], [.3, -1]], dtype="float32")  # -1 = no data
+            with rasterio.open(f, "w", driver="GTiff", width=2, height=2, count=1, dtype="float32",
+                               crs="EPSG:4326", transform=from_origin(0, 2, 1, 1), nodata=-1) as dst:
+                dst.write(grid, 1)
+            v = well_risk_rf.sample_published(f, np.array([1.5, 1.5, .5, .5, 50]), np.array([.5, 1.5, .5, 1.5, 50]))
+        np.testing.assert_allclose(v[:3], [.1, .2, .3], rtol=1e-6)
+        self.assertTrue(np.isnan(v[3]))  # no-data pixel
+        self.assertTrue(np.isnan(v[4]))  # outside the map
+
+    def test_missing_file_gives_none(self):
+        self.assertIsNone(well_risk_rf.sample_published("nope.tif", np.array([0.0]), np.array([0.0])))
+
+    def test_agreement_summary(self):
+        rng = np.random.default_rng(0)
+        ours = rng.uniform(0, 1, 1000)
+        theirs = np.clip(ours + rng.normal(0, .05, 1000), 0, 1)
+        theirs[:10] = np.nan
+        y = (rng.uniform(0, 1, 1000) < ours).astype(int)
+        c = well_risk_rf.published_comparison(y, ours, ours, theirs)
+        self.assertEqual(c["n"], 990)
+        self.assertGreater(c["spearman"], .9)
+        self.assertGreater(c["top10_overlap"], .7)
+        self.assertLess(c["mean_abs_diff"], .1)
+        self.assertGreater(c["auc_published"], .6)
+
+
 class DemoRunTest(unittest.TestCase):
     def test_demo_run_end_to_end(self):
         # runs in a temp folder so the real outputs (png, csv, json) are never touched

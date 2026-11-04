@@ -91,5 +91,19 @@ class PageIsStaleTest(unittest.TestCase):
         self.assertTrue(inline.page_is_stale(self.page, self.root))
 
 
+class PageScriptSyntaxTest(unittest.TestCase):
+    def test_every_page_script_parses(self):
+        # one syntax error stops the whole page, so check every file (needs Node.js; skipped without it)
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node not installed")
+        js = pathlib.Path(__file__).resolve().parent.parent / "assets" / "js"
+        for f in sorted(js.glob("*.js")):
+            out = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, f"{f.name}: {out.stderr[:400]}")
+
+
 if __name__ == "__main__":
     unittest.main()

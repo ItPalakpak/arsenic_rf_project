@@ -319,6 +319,44 @@ def whatif_payload(df, lat, lon, feats, cell_deg=2.0, oof=None, oof_chance=None)
     return out
 
 
+def sample_published(path, lats, lons):
+    """Values of a published map (GeoTIFF in latitude/longitude) at each point; NaN for no data or
+    outside the map. None if the file or rasterio is missing (rasterio is optional)."""
+    if not path or not pathlib.Path(path).exists():
+        return None
+    try:
+        import rasterio
+    except ImportError:
+        print("Note: pip install rasterio to compare with the published map.")
+        return None
+    with rasterio.open(path) as src:
+        if src.crs and src.crs.to_epsg() != 4326:
+            raise ValueError(f"{path}: expected latitude/longitude (EPSG:4326), got {src.crs}")
+        b = src.bounds
+        lats, lons = np.asarray(lats, float), np.asarray(lons, float)
+        inside = (lons >= b.left) & (lons < b.right) & (lats > b.bottom) & (lats <= b.top)
+        v = np.full(len(lats), np.nan)
+        if inside.any():
+            # masked = the map's no-data value
+            v[inside] = [s.astype(float).filled(np.nan)[0] for s in src.sample(zip(lons[inside], lats[inside]), masked=True)]
+    return v
+
+
+def published_comparison(y, score, chance, pub):
+    """How our region-test results line up with the published probability map at the same places.
+    The published model was trained on these very places, so its ROC-AUC here is not a fair contest."""
+    from scipy.stats import spearmanr
+    ok = ~np.isnan(pub)
+    y, score, chance, pub = y[ok], score[ok], chance[ok], pub[ok]
+    k = max(1, int(len(y) * .1))
+    ours, theirs = set(np.argsort(-score)[:k]), set(np.argsort(-pub)[:k])
+    return {"n": int(ok.sum()), "spearman": round(float(spearmanr(score, pub)[0]), 3),
+            "top10_overlap": round(len(ours & theirs) / k, 3),
+            "mean_abs_diff": round(float(np.abs(chance - pub).mean()), 3),
+            "mean_ours": round(float(chance.mean()), 3), "mean_published": round(float(pub.mean()), 3),
+            "auc_published": round(float(roc_auc_score(y, pub)), 3) if 0 < y.sum() < len(y) else None}
+
+
 def ph_comparison(df, lat, lon, target, thr, studies, radius_km=1500.0):
     """For each local study (name, lat, lon, reported shares), find the closest data set locations.
     Context only: the studies count wells, the data set counts grid-cell areas."""
@@ -422,6 +460,12 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
     thr, m_sp, p_sp = args.threshold, sp["m"], sp["p"]
     cells, areas, hot = cells_payload(df, args.lat, args.lon, args.target, thr, args.cell_deg, args.min_n)
     ph = ph_comparison(df, args.lat, args.lon, args.target, thr, load_studies(args.studies), args.compare_km)
+    pub = sample_published(args.published, df[args.lat].values, df[args.lon].values)
+    if pub is not None:
+        sites = sample_published(args.published, [st["lat"] for st in ph], [st["lon"] for st in ph])
+        for st, v in zip(ph, sites):
+            st["published_prob"] = None if np.isnan(v) else round(float(v), 3)
+        print(f"Published map read at {int((~np.isnan(pub)).sum()):,} of {len(pub):,} places")
     util = util_by_cc(args.util)
     countries = country_table(df, args.lat, args.lon, args.target, thr, util)
     out = {
@@ -436,6 +480,7 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
                  "f1_honest": round(sp["f1h"][0], 3), "f1_honest_cutoff": round(sp["f1h"][1], 3),
                  "brier_raw": round(sp["cal"]["brier_raw"], 4), "brier_cal": round(sp["cal"]["brier_cal"], 4),
                  "brier_base": round(float(y.mean() * (1 - y.mean())), 4),
+                 "published": None if pub is None else published_comparison(y, p_sp, sp["cal"]["chance"], pub),
                  "features": list(feats), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                  **target_summary(df[args.target].values), **run_info(args.csv)},
         "hist": hist_bins(df[args.target].values, thr),
@@ -449,6 +494,10 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
         "calibration": sp["cal"]["table"],
         "cells": cells,
         "errors": errors_payload(df, args.lat, args.lon, y, p_sp, float(m_sp["best-F1 cutoff"]), args.cell_deg),
+        # per map square: mean published probability (same order as cells), None where the map has no data
+        "published_cells": None if pub is None else [None if np.isnan(v) else round(float(v), 3) for v in
+                                                     pd.Series(pub).groupby([_grid(df, args.lat, args.lon, args.cell_deg)[c].values
+                                                                             for c in ("gx", "gy")]).mean().values],
         "areas": areas,
         "hotspots": hot,
         "ph": ph,
@@ -486,6 +535,9 @@ def main():
     a.add_argument("--studies", default=str(pathlib.Path(__file__).with_name("philippine_studies.json")),
                    help="JSON list of local studies to compare with (see philippine_studies.json)")
     a.add_argument("--compare-km", type=float, default=1500.0, help="radius for the local comparison")
+    a.add_argument("--published", default=str(pathlib.Path(__file__).with_name("external") / "eawag" /
+                                              "probability_arsenic_gt_10ppb.tif"),
+                   help="Eawag's published probability map (GeoTIFF, optional; needs rasterio)")
     a.add_argument("--util", default=str(pathlib.Path(__file__).with_name("groundwater_utilization_by_country.csv")),
                    help="groundwater-use-by-country CSV (optional)")
     a.add_argument("--min-n", type=int, default=30, help="minimum measurements for an area to appear in the ranked list")

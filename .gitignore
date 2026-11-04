@@ -1,6 +1,8 @@
 # Data: Eawag files have no license, so they are never committed (see README, "Data source and license")
 arsenic_concentrations_predictor_data.csv
 groundwater_utilization_by_country.csv
+# downloaded Eawag files (maps.zip, published GeoTIFFs): same license note
+external/
 
 # Python
 .venv/
