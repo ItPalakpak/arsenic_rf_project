@@ -27,3 +27,6 @@ runs/
 
 # Personal data saved from the page
 predictions.jsonl
+
+# old outputs kept for reference (derived from Eawag data: never commit)
+archive/
