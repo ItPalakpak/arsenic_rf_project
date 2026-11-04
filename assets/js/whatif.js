@@ -5,7 +5,12 @@ var F=W.features,R=W.ranges;
 // sliders use step="any" so a map square's exact values are not snapped to a grid
 function dp(r){var s=(r[4]-r[0])/200;return s>=1?0:s>=.1?1:s>=.01?2:3}
 function fx(v,r){return (+v).toFixed(dp(r))}
-function name(f){return (FN[f]||f)+(f==='pH_subsoil'?' · values look like pH × 10':'')}
+// units from the paper's supplementary Table S2 and its sources (SoilGrids250m, CGIAR, WorldClim, MERIT DEM);
+// aridity and α were also checked against the data's own PET, AET and rainfall columns
+var UNIT={pet:'mm/year',aet:'mm/year',precip:'mm/year',temp:'°C',aridity:'PET ÷ rainfall, higher = drier',
+alpha_Priestley_Taylor:'AET ÷ PET, in %',twi:'index; source scale not stated',clay_topsoil:'% by weight, at the surface',
+sand_subsoil:'% by weight, 2 m deep',pH_subsoil:'pH × 10, 2 m deep: 65 = pH 6.5',fluvisols:'% likelihood the soil is a fluvisol'};
+function name(f){return (FN[f]||f)+(UNIT[f]?' · '+UNIT[f]:'')}
 sl.innerHTML=F.map(function(f){var r=R[f];return '<label class="wirow"><span class="top"><span>'+esc(name(f))+'</span><b></b></span><input type="range" min="'+r[0]+'" max="'+r[4]+'" step="any"><span class="small">typical '+fx(r[2],r)+' · most places '+fx(r[1],r)+' to '+fx(r[3],r)+'</span></label>'}).join('');
 var rows=[].slice.call(sl.children);
 function sync(){var odd=[];rows.forEach(function(row,i){var f=F[i],r=R[f],v=+row.querySelector('input').value,o=v<r[1]||v>r[3];V[f]=v;row.querySelector('b').textContent=fx(v,r);row.classList.toggle('out',o);if(o)odd.push(FN[f]||f)});

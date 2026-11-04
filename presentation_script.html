@@ -372,20 +372,20 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <p class="small">References checked on Crossref (titles, authors, volumes match). The share figures in the JSON were not re-checked against the papers.</p>
 <h3 class="gh">The 11 clues we use</h3>
 <table class="t">
-<tr><th>Column</th><th>Plain meaning</th><th>Range in data</th></tr>
-<tr><td>precip</td><td>Yearly rainfall (mm)</td><td>26 – 4,428</td></tr>
-<tr><td>temp</td><td>Average temperature (°C)</td><td>−7 – 31</td></tr>
-<tr><td>aridity</td><td>Dryness index</td><td>0.12 – 63</td></tr>
-<tr><td>pet</td><td>Water the land could lose to air and plants (mm/year)</td><td>320 – 2,168</td></tr>
-<tr><td>aet</td><td>Water it really loses (mm/year)</td><td>19 – 1,722</td></tr>
-<tr><td>alpha_Priestley_Taylor</td><td>Actual vs potential water loss, as a ratio</td><td>0 – 100 (looks ×100)</td></tr>
-<tr><td>twi</td><td>Wetness: how easily water collects at a spot</td><td>10 – 140 (looks scaled)</td></tr>
-<tr><td>clay_topsoil</td><td>Clay near the surface (%)</td><td>0 – 56</td></tr>
-<tr><td>sand_subsoil</td><td>Sand deeper down (%)</td><td>0 – 94</td></tr>
-<tr><td>pH_subsoil</td><td>Acidity of deeper soil</td><td>18.5 – 89.7 (looks like pH ×10)</td></tr>
-<tr><td>fluvisols</td><td>Share of young river soils</td><td>0 – 50</td></tr>
+<tr><th>Column</th><th>Plain meaning</th><th>Unit</th><th>Range in data</th><th>Source</th></tr>
+<tr><td>precip</td><td>Yearly rainfall</td><td>mm/year</td><td>26 – 4,428</td><td>WorldClim</td></tr>
+<tr><td>temp</td><td>Average temperature</td><td>°C</td><td>−7 – 31</td><td>WorldClim 2</td></tr>
+<tr><td>aridity</td><td>Dryness index: potential water loss ÷ rainfall; higher = drier</td><td>ratio</td><td>0.12 – 63</td><td>CGIAR; checked: equals PET ÷ rainfall</td></tr>
+<tr><td>pet</td><td>Water the land could lose to air and plants</td><td>mm/year</td><td>320 – 2,168</td><td>CGIAR Global-PET</td></tr>
+<tr><td>aet</td><td>Water it really loses</td><td>mm/year</td><td>19 – 1,722</td><td>CGIAR soil water balance</td></tr>
+<tr><td>alpha_Priestley_Taylor</td><td>Actual ÷ potential water loss</td><td>%</td><td>0 – 100</td><td>CGIAR; checked: equals AET ÷ PET × 100</td></tr>
+<tr><td>twi</td><td>Wetness: how easily water collects at a spot</td><td>index</td><td>10 – 140</td><td>MERIT DEM; scale not stated (likely × 10)</td></tr>
+<tr><td>clay_topsoil</td><td>Clay at the surface</td><td>% by weight</td><td>0 – 56</td><td>SoilGrids250m</td></tr>
+<tr><td>sand_subsoil</td><td>Sand at 2 m depth</td><td>% by weight</td><td>0 – 94</td><td>SoilGrids250m</td></tr>
+<tr><td>pH_subsoil</td><td>Acidity at 2 m depth</td><td>pH × 10 (65 = pH 6.5)</td><td>18.5 – 89.7</td><td>SoilGrids250m</td></tr>
+<tr><td>fluvisols</td><td>Likelihood the soil is a young river soil</td><td>%</td><td>0 – 50</td><td>SoilGrids250m</td></tr>
 </table>
-<p class="small">The other 40 clues (water table depth, slope, rock types, other soils and more) can be switched on in Run settings.</p>
+<p class="small">Units and sources from the paper’s supplementary Table S2 (Podgorski &amp; Berg 2020). The other 40 clues (water table depth, slope, rock types, other soils and more) can be switched on in Run settings.</p>
 <h3 class="gh">What the arsenic values look like</h3>
 <table class="t">
 <tr><th>Range (µg/L)</th><th>0–1</th><th>over 1–2</th><th>over 2–5</th><th>over 5–10</th><th>over 10–50</th><th>over 50–100</th><th>over 100</th></tr>
@@ -398,10 +398,10 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <h3 class="gh">Data quality notes</h3>
 <ul class="flags">
 <li><b>Rows are areas, not wells.</b> Each row summarises a grid cell. We cannot judge one specific well.</li>
-<li><b>Many near-zero values.</b> 14,278 rows (25%) are at or near 0: 1,391 are exactly 0 and the rest are 0.0000001. These most likely mean “below what the lab could detect”. They are all labelled safe, so the label is not affected.</li>
+<li><b>Many near-zero values.</b> 14,278 rows (25%) are at or near 0: 1,391 are exactly 0 and the rest are 0.0000001. Each row is a geometric mean of the measurements in a 1 km² square (supplementary methods), and a geometric mean cannot use a zero, so tiny stand-ins were most likely used for “not detected”. The paper does not say. They are all labelled safe, so the label is not affected.</li>
 <li><b>Rounded values.</b> Values pile up at 1, 2, 5 and 10. Labs report to set steps.</li>
-<li><b>Exactly 10.</b> 1,236 rows are exactly 10 µg/L. Our rule is “above 10”, so they count as safe. Each bar includes its upper edge, so they sit in the “5–10” bar, and the bars over 10 add up to the 10,727 unsafe places.</li>
-<li><b>Scaled columns.</b> pH_subsoil, twi and alpha look multiplied (for example pH ×10). Trees do not care about scale, so the model is fine, but slider labels can mislead. To be checked in the Eawag codebook.</li>
+<li><b>Exactly 10.</b> 1,236 rows are exactly 10 µg/L. Our rule is “above 10”, so they count as safe, the same rule as the paper (values meeting the 10 µg/L guideline are 0). Each bar includes its upper edge, so they sit in the “5–10” bar, and the bars over 10 add up to the 10,727 unsafe places.</li>
+<li><b>Scaled columns.</b> pH is stored as pH × 10 (the SoilGrids format) and α as a percent (checked: AET ÷ PET × 100). TWI’s scale is not stated; it is likely × 10. Trees do not care about scale, so the model is fine; the What if? sliders now show each unit.</li>
 <li><b>Uneven testing.</b> People test where they already suspect a problem. Rich countries and known hotspots have more rows.</li>
 <li><b>Area names are approximate.</b> They come from the nearest town in an offline list, so they can be wrong near borders and coasts.</li>
 <li><b>15 corrupted lines</b> are skipped when the file is read.</li>
@@ -416,6 +416,8 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div><h3>How many rows were removed and why?</h3><p>78, for a missing value (−9999) in a location, the arsenic value or one of the 11 clues. Also, 15 corrupted lines are skipped at reading.</p></div>
 <div><h3>Is the data balanced?</h3><p>No. 19.1% unsafe, 80.9% safe. We use class weights so the model does not ignore the unsafe group.</p></div>
 <div><h3>Why not fill missing values instead of dropping?</h3><p>78 of 56,179 is 0.14%. Dropping them changes almost nothing and avoids made-up values.</p></div>
+<div><h3>How did Eawag test their own model?</h3><p>With a random 80/20 split of places (supplementary methods), the same kind as our flattering test A. Our region test is stricter.</p></div>
+<div><h3>What is one row, exactly?</h3><p>The geometric mean of all measurements in one 1 km² square, from over 200,000 measurements, at wells up to 100 m deep or of unknown depth (35% had no depth).</p></div>
 <div><h3>Is ppb the same as µg/L?</h3><p>For water, yes. One part per billion is about one microgram per litre.</p></div>
 <div><h3>Did you normalise or scale the data?</h3><p>No. Trees only compare a value with a cutoff, so scaling does not change them. Logistic regression would need it.</p></div>
 <div><h3>Why are some values exactly 0?</h3><p>Most likely “below detection limit” in the original studies. They stay safe under any limit we allow (1 to 100 µg/L).</p></div>
@@ -425,6 +427,7 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div><h3>What does Eawag’s own map say about the Philippines?</h3><p>Their published map gives Guagua 58% and the Taal area 25% chance of arsenic over 10 µg/L. The local studies found 39% (Guagua) and 77 to 88% (Taal) of wells over the limit. So the map was close-ish for Guagua and far too low for Taal, where volcanic sources matter. It is a model estimate, not a measurement.</p></div>
 <div><h3>Can you score the Philippine sites with your model?</h3><p>Not yet. The studies publish only summary shares, and Eawag’s files hold no clue maps, only the output maps. We would need the 11 clue values at each site from their original global sources.</p></div>
 <div><h3>What does the Philippine comparison show then?</h3><p>Context only. Guagua: 38.7% of 101 wells above 10 ppb. Taal area: 88.5% of 26 wells (2020), 76.9% (2021). Within 1,500 km of each, the data set has 18 and 14 places, 56% and 64% above the limit. Those studies count wells; our data counts areas. It is not a test of the model.</p></div>
+<div><h3>How many Filipinos might be affected?</h3><p>The paper’s Table S5 gives 0 to 11,501 people for the Philippines, from its own map at two cutoffs. It is a model estimate, and the local studies suggest it misses areas such as Taal.</p></div>
 <div><h3>How much of the Philippines uses groundwater?</h3><p>The Eawag file says 9.2% of rural and 38.6% of urban municipal water comes from <i>unmanaged</i> groundwater (UNICEF/WHO JMP). That is not all groundwater use. Quote it as “according to the Eawag file”; we have not checked it against another source.</p></div>
 </div>
 </section>
