@@ -42,6 +42,7 @@ a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
 a.add_argument("--port", type=int, default=8000)
 a.add_argument("--trees", type=int, default=100)
 a.add_argument("--blocks", type=int, default=100)
+a.add_argument("--repeats", type=int, default=5, help="region layouts per run (scores get a spread)")
 a.add_argument("--no-browser", action="store_true")
 args = a.parse_args()
 
@@ -59,17 +60,21 @@ def log(line):
         STATE["log"] = (STATE["log"] + [line])[-200:]
 
 
+OUTPUTS = ["results.json", "model.joblib", "ranked_wells.csv", "report.html"]  # swapped in together
+
+
 def commands(s):
-    """The two steps of a run; `s` is the output of run_settings.check()."""
-    py = sys.executable
+    """The two steps of a run; `s` is the output of run_settings.check(). Both write staged files
+    (results.new.json, ...); pipeline() swaps them in only when both steps succeed."""
+    py, st = sys.executable, runs.staged
     return [
         ("training", [py, "-u", "well_risk_rf.py", "--csv", args.csv, "--lat", "Latitude",
                       "--lon", "Longitude", "--target", "As_ppb", "--missing", "-9999",
                       "--blocks", str(s["blocks"]), "--trees", str(s["trees"]), "--threshold", str(s["threshold"]),
-                      "--export-json", "results.json", "--model", "model.joblib", "--features", *s["features"]]),
-        ("building report", [py, "-u", "build_report.py", "--results", "results.json",
-                             "--template", "report_template.html", "--out", "report.html",
-                             "--archive", "runs"]),
+                      "--repeats", str(args.repeats), "--export-json", st("results.json"),
+                      "--model", st("model.joblib"), "--out", st("ranked_wells.csv"), "--features", *s["features"]]),
+        ("building report", [py, "-u", "build_report.py", "--results", st("results.json"),
+                             "--template", "report_template.html", "--out", st("report.html")]),
     ]
 
 
@@ -86,7 +91,10 @@ def pipeline(s):
             for line in p.stdout:
                 log(line.rstrip())
             if p.wait() != 0:
-                raise RuntimeError(f"{name} failed (exit code {p.returncode})")
+                raise RuntimeError(f"{name} failed (exit code {p.returncode}); the last good results are kept")
+        with MODEL_LOCK:  # no What if? load while the model file is swapped
+            runs.promote(HERE, OUTPUTS)
+        log(f"Saved run to {runs.archive(RUNS, HERE / 'results.json', HERE / 'report.html')}")
         with LOCK:
             STATE["state"] = "done"
     except Exception as e:  # report to the page instead of dying silently

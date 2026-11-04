@@ -5,6 +5,7 @@ build_report.py --archive runs   saves a run
 serve.py                         lists runs at /runs and serves one at /runs/<id>/
 """
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -53,6 +54,22 @@ def run_page(root, rid):
         return None
     p = pathlib.Path(root) / rid / "report.html"
     return p if p.is_file() else None
+
+
+def staged(name):
+    """Name a run writes first, e.g. results.json -> results.new.json."""
+    p = pathlib.Path(name)
+    return p.stem + ".new" + p.suffix
+
+
+def promote(folder, names):
+    """Swap every staged file into place, or none: a failed run must not leave old and new files mixed."""
+    folder = pathlib.Path(folder)
+    missing = [staged(n) for n in names if not (folder / staged(n)).is_file()]
+    if missing:
+        raise FileNotFoundError(f"run output missing: {missing}")
+    for n in names:
+        os.replace(folder / staged(n), folder / n)
 
 
 def seed(root, results, report):

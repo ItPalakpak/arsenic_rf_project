@@ -77,6 +77,15 @@ class PageIsStaleTest(unittest.TestCase):
             self.assertTrue(inline.page_is_stale(self.page, self.root), f.name)
             self.at(1000, f)
 
+    def test_newer_flowchart_makes_it_stale(self):
+        fc = self.root / "Documentations" / "flowchart.py"
+        fc.parent.mkdir()
+        fc.write_text("x", encoding="utf-8")
+        self.at(1000, fc)
+        self.assertFalse(inline.page_is_stale(self.page, self.root))
+        self.at(3000, fc)
+        self.assertTrue(inline.page_is_stale(self.page, self.root))
+
     def test_missing_page_is_stale(self):
         self.page.unlink()
         self.assertTrue(inline.page_is_stale(self.page, self.root))

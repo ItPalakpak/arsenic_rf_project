@@ -63,11 +63,45 @@ def sample_rasters(df, lat, lon, paths, names):
     return df
 
 
-def spatial_blocks(df, lat, lon, n_blocks):
-    """Cluster wells into geographic blocks; whole blocks go to train OR test."""
-    lat0 = df[lat].mean()
-    xy = np.c_[df[lon] * 111.32 * np.cos(np.radians(lat0)), df[lat] * 110.57]  # km
-    return KMeans(n_clusters=n_blocks, n_init=10, random_state=0).fit_predict(xy)
+def spatial_blocks(df, lat, lon, n_blocks, seed=0):
+    """Cluster wells into geographic blocks; whole blocks go to train OR test.
+    Points go on a sphere (x, y, z in km), so distances hold at every latitude and across the date line."""
+    la, lo = np.radians(df[lat].values), np.radians(df[lon].values)
+    xyz = 6371.0 * np.c_[np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)]
+    return KMeans(n_clusters=n_blocks, n_init=10, random_state=seed).fit_predict(xyz)
+
+
+def load_studies(path):
+    """Local studies for the Philippine comparison ([] if the file is missing). UTF-8, so names like Parañaque work."""
+    if not path or not pathlib.Path(path).exists():
+        return []
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def drop_buffer(coords, tr, te, km):
+    """Training rows closer than `km` to any test row, removed: closes the leak at region edges."""
+    from sklearn.neighbors import BallTree
+    d, _ = BallTree(np.radians(coords[te]), metric="haversine").query(np.radians(coords[tr]), k=1)
+    return tr[d[:, 0] * 6371.0 > km]
+
+
+def spatial_cv(model, X, y, groups, folds, coords=None, buffer_km=0.0, perm=False):
+    """Out-of-fold scores with whole regions held out. Returns (scores, test folds, permutation drops or None).
+    Permutation importance: how much ROC-AUC falls on the test regions when one clue is shuffled."""
+    from sklearn.base import clone
+    p, tests, drops = np.zeros(len(y)), [], []
+    for tr, te in GroupKFold(folds).split(X, y, groups):
+        if buffer_km > 0:
+            tr = drop_buffer(coords, tr, te, buffer_km)
+        m = clone(model).fit(X.iloc[tr], y[tr])
+        p[te] = m.predict_proba(X.iloc[te])[:, 1]
+        tests.append(te)
+        if perm and 0 < y[te].sum() < len(te):
+            from sklearn.inspection import permutation_importance
+            drops.append(permutation_importance(m, X.iloc[te], y[te], scoring="roc_auc", n_repeats=2,
+                                                random_state=0).importances_mean)
+    return p, tests, (np.array(drops) if perm else None)
 
 
 # ------------------------------------------------------------- metrics
@@ -81,10 +115,59 @@ def triage_metrics(y, p, fracs=(0.1, 0.2)):
         out[f"recall@top{int(f*100)}%"] = y[order[:k]].sum() / max(1, y.sum())
     # F1 needs a cutoff for calling a place "unsafe": report the default 0.5 and the best possible cutoff
     out["F1@0.5"] = f1_score(y, (p >= 0.5).astype(int))
+    out["best F1"], out["best-F1 cutoff"] = best_cutoff(y, p)
+    return out
+
+
+def best_cutoff(y, p):
+    """(best F1, its cutoff). Chosen while looking at the answers, so the F1 is optimistic."""
     pr, rc, th = precision_recall_curve(y, p)
     f1s = 2 * pr[:-1] * rc[:-1] / np.maximum(pr[:-1] + rc[:-1], 1e-12)
     j = int(np.argmax(f1s))
-    out["best F1"], out["best-F1 cutoff"] = f1s[j], th[j]
+    return float(f1s[j]), float(th[j])
+
+
+def honest_f1(y, p, tests):
+    """F1 when each test fold uses the cutoff that was best on the OTHER folds: the cutoff never sees its answers."""
+    pred = np.zeros(len(y), dtype=int)
+    cuts = []
+    for te in tests:
+        rest = np.setdiff1d(np.arange(len(y)), te)
+        c = best_cutoff(y[rest], p[rest])[1]
+        pred[te] = p[te] >= c
+        cuts.append(c)
+    return float(f1_score(y, pred)), float(np.median(cuts))
+
+
+def budget_table(y, p, step=5):
+    """[[% tested, places tested, unsafe found following the ranking, unsafe found picking at random]]."""
+    found = np.concatenate([[0], np.cumsum(y[np.argsort(-p)])])
+    rows = []
+    for pct in range(0, 101, step):
+        k = int(round(len(y) * pct / 100))
+        rows.append([pct, k, int(found[k]), int(round(y.sum() * pct / 100))])
+    return rows
+
+
+def baselines(X, y, groups, folds, m_rf):
+    """Simpler models on the same region folds: [[name, ROC-AUC, PR-AUC, precision@top10%, recall@top20%]]."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    from sklearn.tree import DecisionTreeClassifier
+    keys = ("ROC-AUC", "PR-AUC", "precision@top10%", "recall@top20%")
+    row = lambda name, m: [name] + [round(float(m[k]), 3) for k in keys]
+    models = [("Gradient boosting", HistGradientBoostingClassifier(class_weight="balanced", random_state=0)),
+              ("Logistic regression", make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))),
+              ("Single decision tree", DecisionTreeClassifier(min_samples_leaf=3, class_weight="balanced", random_state=0))]
+    out = [row("Random forest", m_rf)]
+    for name, model in models:
+        p = cross_val_predict(model, X, y, groups=groups, cv=GroupKFold(folds), method="predict_proba")[:, 1]
+        out.append(row(name, triage_metrics(y, p)))
+        print(f"  baseline {name:<22} ROC-AUC {out[-1][1]:.3f}")
+    br = round(float(y.mean()), 3)
+    out.append(["Random picking", 0.5, br, br, 0.2])
     return out
 
 
@@ -102,16 +185,24 @@ _COUNTRY_FIX = {"RU": "Russia", "IR": "Iran", "KR": "South Korea", "KP": "North 
                 "LA": "Laos", "MD": "Moldova", "CD": "DR Congo", "CG": "Congo", "PS": "Palestine"}
 
 
+_GEO_CACHE = {}
+
+
 def _geo(df, lat, lon):
     """Offline nearest-place lookup. Returns [(region, country_code), ...] or None if the optional
-    packages (reverse_geocoder, pycountry) are missing."""
-    try:
-        import reverse_geocoder as rg
-        import pycountry  # noqa: F401  (needed later for country names)
-    except ImportError:
-        print("Note: pip install reverse_geocoder pycountry to add area names to the map.")
-        return None
-    return [(r["admin1"], r["cc"]) for r in rg.search(list(zip(df[lat], df[lon])), mode=1)]
+    packages (reverse_geocoder, pycountry) are missing. Cached: the map, country table and
+    Philippine comparison all ask for the same rows."""
+    key = (hash(df[lat].values.tobytes()), hash(df[lon].values.tobytes()))
+    if key not in _GEO_CACHE:
+        try:
+            import reverse_geocoder as rg
+            import pycountry  # noqa: F401  (needed later for country names)
+        except ImportError:
+            print("Note: pip install reverse_geocoder pycountry to add area names to the map.")
+            _GEO_CACHE[key] = None
+        else:
+            _GEO_CACHE[key] = [(r["admin1"], r["cc"]) for r in rg.search(list(zip(df[lat], df[lon])), mode=1)]
+    return _GEO_CACHE[key]
 
 
 def _country(cc):
@@ -290,28 +381,38 @@ def target_summary(values):
     return {"target_median": round(float(np.median(v)), 2), "target_max": round(float(v.max()), 1)}
 
 
-def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw, p_sp):
-    """Write everything the HTML report needs to one JSON file."""
-    thr = args.threshold
+PAIRS = [("ROC-AUC", "ROC-AUC"), ("PR-AUC", "PR-AUC"),
+         ("Precision @ top 10%", "precision@top10%"), ("Recall @ top 20%", "recall@top20%")]
+
+
+def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
+    """Write everything the HTML report needs to one JSON file.
+    sp = spatial results: m (layout 0), mean, sd, aucs, p, f1h, perm, base (see main)."""
+    thr, m_sp, p_sp = args.threshold, sp["m"], sp["p"]
     cells, areas, hot = cells_payload(df, args.lat, args.lon, args.target, thr, args.cell_deg, args.min_n)
-    ph = []
-    if args.studies and pathlib.Path(args.studies).exists():
-        ph = ph_comparison(df, args.lat, args.lon, args.target, thr, json.load(open(args.studies)), args.compare_km)
+    ph = ph_comparison(df, args.lat, args.lon, args.target, thr, load_studies(args.studies), args.compare_km)
     util = util_by_cc(args.util)
     countries = country_table(df, args.lat, args.lon, args.target, thr, util)
-    pairs = [("ROC-AUC", "ROC-AUC"), ("PR-AUC", "PR-AUC"),
-             ("Precision @ top 10%", "precision@top10%"), ("Recall @ top 20%", "recall@top20%")]
     out = {
         "meta": {"rows": int(len(df)), "rows_raw": int(n_raw), "positive_rate": float(y.mean()),
                  "n_features": len(feats), "threshold": thr, "trees": args.trees,
-                 "blocks": args.blocks, "folds": args.folds, "cell_deg": args.cell_deg, "min_n": args.min_n, "spatial_auc": float(m_sp["ROC-AUC"]),
+                 "blocks": args.blocks, "folds": args.folds, "cell_deg": args.cell_deg, "min_n": args.min_n,
+                 "spatial_auc": float(sp["mean"]["ROC-AUC"]), "spatial_auc_sd": round(float(sp["sd"]["ROC-AUC"]), 3),
+                 "spatial_auc_runs": [round(float(v), 3) for v in sp["aucs"]], "repeats": len(sp["aucs"]),
+                 "buffer_km": args.buffer_km,
                  "f1_at_0.5": round(float(m_sp["F1@0.5"]), 3), "best_f1": round(float(m_sp["best F1"]), 3),
                  "best_f1_cutoff": round(float(m_sp["best-F1 cutoff"]), 3),
+                 "f1_honest": round(sp["f1h"][0], 3), "f1_honest_cutoff": round(sp["f1h"][1], 3),
                  "features": list(feats), "created": time.strftime("%Y-%m-%d %H:%M:%S"),
                  **target_summary(df[args.target].values), **run_info(args.csv)},
         "hist": hist_bins(df[args.target].values, thr),
-        "metrics": [[n, round(float(m_rand[k]), 3), round(float(m_sp[k]), 3)] for n, k in pairs],
+        # [name, random rows, regions (mean over layouts), regions (spread)]
+        "metrics": [[n, round(float(m_rand[k]), 3), round(float(sp["mean"][k]), 3), round(float(sp["sd"][k]), 3)]
+                    for n, k in PAIRS],
         "importance": [[k, round(float(v), 3)] for k, v in imp.items()],
+        "perm_importance": sp["perm"],
+        "baselines": sp["base"],
+        "budget": budget_table(y, p_sp),
         "cells": cells,
         "areas": areas,
         "hotspots": hot,
@@ -320,7 +421,7 @@ def export_results(path, df, y, feats, imp, m_rand, m_sp, args, n_raw, p_sp):
         "ph_util": util.get("PH"),
         "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg, p_sp),
     }
-    with open(path, "w") as f:
+    with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, separators=(",", ":"))
     print(f"Wrote {path} (feed it to build_report.py)")
 
@@ -340,9 +441,13 @@ def main():
                    help="include lat/lon as features (usually hurts spatial generalisation)")
     a.add_argument("--missing", type=float, default=None,
                    help="sentinel for missing values, e.g. -9999 (converted to NaN and dropped)")
-    a.add_argument("--blocks", type=int, default=20)
+    a.add_argument("--blocks", type=int, default=100)
     a.add_argument("--folds", type=int, default=5)
-    a.add_argument("--trees", type=int, default=500)
+    a.add_argument("--trees", type=int, default=100)
+    a.add_argument("--repeats", type=int, default=5,
+                   help="region layouts for the spatial CV; scores are reported as mean and spread")
+    a.add_argument("--buffer-km", type=float, default=0.0,
+                   help="drop training rows closer than this to the test regions (0 = off)")
     a.add_argument("--studies", default=str(pathlib.Path(__file__).with_name("philippine_studies.json")),
                    help="JSON list of local studies to compare with (see philippine_studies.json)")
     a.add_argument("--compare-km", type=float, default=1500.0, help="radius for the local comparison")
@@ -396,12 +501,33 @@ def main():
         m_rand = triage_metrics(y, p_rand)
         show("NAIVE random CV (overstated)", m_rand)
 
-    # 2) spatial CV (the honest number)
-    groups = spatial_blocks(df, args.lat, args.lon, args.blocks)
-    p_sp = cross_val_predict(rf, X, y, groups=groups, cv=GroupKFold(args.folds),
-                             method="predict_proba")[:, 1]
-    m_sp = triage_metrics(y, p_sp)
-    show("SPATIAL CV (use this one)", m_sp)
+    # 2) spatial CV (the honest number), over several region layouts. Layout 0 also gives the ranked
+    #    list, the cutoff and permutation importance; the headline scores are the mean over layouts.
+    coords = df[[args.lat, args.lon]].values
+    runs_m = []
+    for s in range(max(1, args.repeats)):
+        groups = spatial_blocks(df, args.lat, args.lon, args.blocks, seed=s)
+        p, tests, drops = spatial_cv(rf, X, y, groups, args.folds, coords, args.buffer_km, perm=(s == 0))
+        runs_m.append(triage_metrics(y, p))
+        if s == 0:
+            p_sp, tests_sp, drops_sp, groups_sp = p, tests, drops, groups
+            show("SPATIAL CV, region layout 0 (use this one)", runs_m[0])
+        else:
+            print(f"  region layout {s}: ROC-AUC {runs_m[-1]['ROC-AUC']:.3f}")
+    m_sp = runs_m[0]
+    keys = [k for _, k in PAIRS]
+    sp = {"m": m_sp, "p": p_sp, "aucs": [m["ROC-AUC"] for m in runs_m],
+          "mean": {k: np.mean([m[k] for m in runs_m]) for k in keys},
+          "sd": {k: np.std([m[k] for m in runs_m]) for k in keys},
+          "f1h": honest_f1(y, p_sp, tests_sp)}
+    print(f"\nSPATIAL CV over {len(runs_m)} layouts: ROC-AUC {sp['mean']['ROC-AUC']:.3f} ± {sp['sd']['ROC-AUC']:.3f}")
+    print(f"F1 with a cutoff chosen on the other folds: {sp['f1h'][0]:.3f} (best possible {m_sp['best F1']:.3f})")
+    pm = pd.DataFrame(drops_sp, columns=feats)
+    sp["perm"] = sorted([[f, round(float(pm[f].mean()), 4), round(float(pm[f].std(ddof=0)), 4)] for f in feats],
+                        key=lambda r: -r[1])
+    if args.export_json:
+        print("\nBaselines on the same region folds:")
+        sp["base"] = baselines(X, y, groups_sp, args.folds, m_sp)
 
     # final model + importances
     rf.fit(X, y)
@@ -417,7 +543,7 @@ def main():
     out.to_csv(args.out, index=False)
     print(f"\nWrote testing-priority list to {args.out}")
     if args.export_json:
-        export_results(args.export_json, df, y, feats, imp, m_rand, m_sp, args, n_raw, p_sp)
+        export_results(args.export_json, df, y, feats, imp, m_rand, sp, args, n_raw)
 
     try:
         import matplotlib

@@ -16,6 +16,12 @@ feature_importance.png
 /flowchart.svg
 model.joblib
 runs/
+# staged outputs of a run in progress (swapped in when both steps succeed)
+*.new.json
+*.new.html
+*.new.csv
+*.new.joblib
+*.tmp
 
 # Personal data saved from the page
 predictions.jsonl

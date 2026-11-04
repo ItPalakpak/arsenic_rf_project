@@ -33,6 +33,7 @@ def make_svg(meta=None, theme="css"):
     thr, nf = m.get("threshold", 10), m.get("n_features", 11)
     pos = round(m.get("positive_rate", 0.191) * 100)
     cut = m.get("best_f1_cutoff", 0.19)
+    reps = m.get("repeats", 1)
     ink, paper, acc = T["ink"], T["paper"], T["accent"]
     out = []
     add = out.append
@@ -141,9 +142,9 @@ def make_svg(meta=None, theme="css"):
                "Terrain and soil: TWI (topographic wetness index), clay in",
                "topsoil, sand in subsoil, subsoil pH, fluvisols (river soils)."], cx + bw / 2)
     arrow([(cx, 725), (cx, 770)])
-    proc(cx, 805, bw, 70, "Build geographic test regions", f"coordinates → km, K-means, K = {K}")
-    note(805, ["Latitude and longitude are converted to kilometres.",
-               f"K-means groups places into {K} regions. Coordinates are", "used only to build regions, never as predictors."], cx + bw / 2)
+    proc(cx, 805, bw, 70, "Build geographic test regions", f"coordinates → globe (x, y, z), K-means, K = {K}")
+    note(805, ["Places go on a globe, so distances hold everywhere.",
+               f"K-means groups places into {K} regions, in {reps} layouts.", "Coordinates build regions only, never predictors."], cx + bw / 2)
     arrow([(cx, 840), (cx, 940)])
 
     # ---- phase 2
@@ -151,7 +152,7 @@ def make_svg(meta=None, theme="css"):
     proc(cx, 975, bw, 70, "Pick the next test", "A: random rows (comparison) · B: whole regions")
     note(975, ["Test A splits rows at random: neighbours land on both",
                "sides, so its scores look too good. Test B holds out",
-               "whole regions: the fair test. The report uses test B."], cx + bw / 2)
+               f"whole regions, on {reps} layouts: the fair test."], cx + bw / 2)
     arrow([(cx, 1010), (cx, 1055)])
     proc(cx, 1090, bw, 70, f"Split into {folds} folds", f"A: random rows · B: {K // folds} regions per fold")
     arrow([(cx, 1125), (cx, 1170)])
@@ -189,7 +190,7 @@ def make_svg(meta=None, theme="css"):
                 "Precision and recall in the riskiest 10% and 20%.", "F1: at cut-off 0.5 and at the best cut-off."], cx + bw / 2)
     arrow([(cx, 2115), (cx, 2155)])
     proc(cx, 2190, bw, 70, "Compare test A with test B", "the gap = how much a random test overstates", key=True)
-    note(2190, ["Same model, same data, only the split differs.", "Test B is the number we report."], cx + bw / 2)
+    note(2190, ["Same model, same data, only the split differs.", "Test B (mean ± spread over layouts) is reported,", "beside simpler models tested on the same regions."], cx + bw / 2)
     arrow([(cx, 2225), (cx, 2265)])
     proc(cx, 2300, bw, 70, "Rank locations by test B score", "highest score = test first")
     note(2300, [f"Best cut-off for F1 = {cut:g}: places above it", "go on the 'test first' side."], cx + bw / 2)

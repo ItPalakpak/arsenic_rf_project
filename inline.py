@@ -21,11 +21,13 @@ def _read(root, rel):
 
 
 def page_is_stale(page, root):
-    """True when the built page is missing or older than report_template.html or any assets/ file."""
+    """True when the built page is missing or older than report_template.html, any assets/ file,
+    or the flowchart generator (build_report.py draws the flowchart into the page)."""
     page, root = pathlib.Path(page), pathlib.Path(root)
     if not page.is_file():
         return True
-    sources = [root / "report_template.html"] + [p for p in (root / "assets").rglob("*") if p.is_file()]
+    sources = ([root / "report_template.html", root / "Documentations" / "flowchart.py"]
+               + [p for p in (root / "assets").rglob("*") if p.is_file()])
     newest = max((p.stat().st_mtime for p in sources if p.is_file()), default=0)
     return newest > page.stat().st_mtime
 

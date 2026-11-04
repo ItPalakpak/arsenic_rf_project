@@ -3,7 +3,7 @@ sb=document.getElementById('status'),ss=document.getElementById('sstate'),sa=doc
 // section links land below the sticky header, whatever its height on this screen
 var topEl=document.querySelector('.topbar');function toph(){document.documentElement.style.setProperty('--toph',topEl.offsetHeight+'px')}
 if(window.ResizeObserver)new ResizeObserver(toph).observe(topEl);else addEventListener('resize',toph);
-if(m)document.getElementById('srun').innerHTML='<b>AUC '+m.spatial_auc.toFixed(3)+'</b><span class="sx"> · '+esc(m.created||'older run')+' · '+m.trees+' trees · '+m.blocks+' regions · unsafe if over '+m.threshold+' µg/L · '+m.n_features+' clues · '+m.rows.toLocaleString()+' of '+(m.rows_raw||m.rows).toLocaleString()+' locations used</span>';
+if(m)document.getElementById('srun').innerHTML='<b>AUC '+m.spatial_auc.toFixed(3)+(m.spatial_auc_sd!=null?' ± '+m.spatial_auc_sd.toFixed(3):'')+'</b><span class="sx"> · '+esc(m.created||'older run')+' · '+m.trees+' trees · '+m.blocks+' regions · unsafe if over '+m.threshold+' µg/L · '+m.n_features+' clues · '+m.rows.toLocaleString()+' of '+(m.rows_raw||m.rows).toLocaleString()+' locations used</span>';
 if(m)document.getElementById('srun').title=document.getElementById('srun').textContent;toph();
 // one status bar for every view; "new" means a run finished after this page loaded
 function bar(s){var k=!s?'offline':s.state==='running'?'running':s.state==='error'?'failed':(s.state!=='running'&&(sawRun||newer)&&!clicked)?'new':'ready',same=sb.dataset.s===k;sb.dataset.s=k;

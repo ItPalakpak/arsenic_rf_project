@@ -62,5 +62,33 @@ class RunHistoryTest(unittest.TestCase):
         self.assertEqual(len(runs.list_runs(self.root)), 1)
 
 
+class PromoteTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = pathlib.Path(self.tmp.name)
+        self.names = ["results.json", "model.joblib"]
+        for n in self.names:
+            (self.dir / n).write_text("old", encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_swaps_all_new_files_in(self):
+        for n in self.names:
+            (self.dir / runs.staged(n)).write_text("new", encoding="utf-8")
+        runs.promote(self.dir, self.names)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), sorted(self.names))
+        self.assertTrue(all((self.dir / n).read_text(encoding="utf-8") == "new" for n in self.names))
+
+    def test_missing_new_file_changes_nothing(self):
+        (self.dir / runs.staged("results.json")).write_text("new", encoding="utf-8")
+        with self.assertRaises(FileNotFoundError):
+            runs.promote(self.dir, self.names)
+        self.assertTrue(all((self.dir / n).read_text(encoding="utf-8") == "old" for n in self.names))
+
+    def test_staged_name_keeps_the_extension(self):
+        self.assertEqual(runs.staged("report.html"), "report.new.html")
+
+
 if __name__ == "__main__":
     unittest.main()
