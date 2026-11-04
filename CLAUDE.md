@@ -38,7 +38,7 @@ report.html            built page (generated)
 results.json           last run's output (generated, single-line JSON)
 ranked_wells.csv       rows sorted by spatial out-of-fold risk score (generated)
 feature_importance.png bar chart (generated, written to the current working dir)
-ranked_areas.csv       stale: no current script writes it (dated Oct 15)
+archive/              old outputs kept locally (git-ignored); ranked_areas_2026-10-15.csv moved here 2026-11-04
 arsenic_concentrations_predictor_data.csv   input data, ~14 MB, Eawag (license note below)
 groundwater_utilization_by_country.csv      joined into the by-country table
 philippine_studies.json                     local studies for the comparison (hand-edited)
