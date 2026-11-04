@@ -91,12 +91,15 @@ Every run started with the button is saved to `runs/<date_time>/` (results.json 
 about 120 KB per run). The first time serve.py starts, it also saves your existing results as
 the first entry. The "Run history" section of the page lists the saved runs: pick two to compare
 their settings, scores and clue importance, or open a saved run's full page. History works only
-through serve.py. To remove a run, move its folder out of `runs/`.
+through serve.py. To remove a run, move its folder out of `runs/`. Type a note for run B and click
+"Save note" to record what you changed; it is saved as `runs/<id>/note.txt`.
 
 ## What if?
 Each button run also saves the final model to `model.joblib` (about 6 MB with 100 trees; only
 the latest is kept). The page's "What if?" section has one slider per clue: move them, or click a
-square on the map to load that area's typical values, and the risk score updates right away.
+square on the map (or pick an area from the list, which works with the keyboard) to load that area's
+typical values, and the risk score updates right away. Next to it is a calibrated chance: a curve fitted
+on the region-test scores turns the score into a chance that is right on average (not per area).
 Compare the score with the red cutoff line, not with 50%: unsafe places got extra weight in training,
 which shifts every score, so it is a ranking score, not a % chance. The final model has already seen
 every map square, so for a square the page also shows its "tested score" (from the models that never
@@ -106,7 +109,9 @@ What if? works only through serve.py, and only on the latest page (not on saved 
 To keep a prediction, type a note and click "Save this prediction". Saved predictions are listed
 under the sliders (newest first) with their score, the cutoff and the run whose model made them;
 "Load" puts the values back into the sliders, and "Download CSV" exports them all for Excel.
-They are stored in `predictions.jsonl` (one line each). To remove one, delete its line in that file.
+They are stored in `predictions.jsonl` (one line each). "Hide" takes one off the list and the CSV by
+adding a `{"hide": <line>}` marker; the prediction itself stays in the file. Delete the marker line to
+bring it back.
 
 ## Run without the server (same result)
     python well_risk_rf.py --csv arsenic_concentrations_predictor_data.csv --lat Latitude --lon Longitude --target As_ppb --missing -9999 --blocks 100 --trees 100 --export-json results.json --model model.joblib --features pet precip aridity temp aet alpha_Priestley_Taylor twi clay_topsoil pH_subsoil sand_subsoil fluvisols

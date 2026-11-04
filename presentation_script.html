@@ -244,6 +244,20 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <p>Third, it helps triage. If an office can test only 10% of places, following our list finds about 2.5 times as many unsafe places as picking at random: 2,705 against 1,073 in our ranked list. The page’s budget slider shows this for any share.</p>
 <p>Fourth, the spread is small. Over 5 region layouts, the score moved between 0.71 and 0.74. The result does not hang on one lucky layout.</p>
 </div>
+<h3 class="gh">From score to chance</h3>
+<div class="say">
+<p>The raw score ranks places well, but it is not a chance. As a chance it is poor: its Brier score, the average squared error of a chance, is 0.175. Always saying “19 percent” scores 0.155, which is better.</p>
+<p>So we calibrate. A step curve, fitted on regions the model never saw, turns each score into a chance. We checked it the honest way: each round is mapped by a curve fitted on the other rounds. Calibrated chances score 0.138, better than both. Across the ten score groups, the chance we say and the share really unsafe match within about 2 points.</p>
+<p>One limit. Calibration is right on average, not for every area. Chittagong’s places get about 43 percent; really, 74 percent are unsafe. High-risk areas are still under-called.</p>
+</div>
+<table class="t">
+<tr><th>Raw score</th><th>0.20</th><th>0.44 (cutoff)</th><th>0.50</th><th>0.70</th><th>0.90</th></tr>
+<tr><td>Calibrated chance</td><td>6%</td><td>23%</td><td>24%</td><td>41%</td><td>71%</td></tr>
+</table>
+<h3 class="gh">Where it goes wrong</h3>
+<div class="say">
+<p>At the cutoff, the model misses 3,586 of the 10,727 unsafe places and flags 14,481 safe ones. The error map on the Data page shows where. Misses cluster in the United States and Europe, where unsafe places are rare and scattered: the model rarely expects them there.</p>
+</div>
 <h3 class="gh">The cutoff and F1</h3>
 <div class="say">
 <p>To say “test” or “skip” for a place, we need a cutoff on the score. F1 balances two things: how many flagged places are truly unsafe (precision) and how many unsafe places we flag (recall).</p>
@@ -288,13 +302,15 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Method:</b> the flowchart, with SVG and PNG download.</li>
 <li><b>Results:</b> test A vs test B with spread, simpler models on the same regions, a budget slider, clue importance and the shuffle check.</li>
 <li><b>Model card:</b> one page with use, limits, results and how to reproduce them.</li>
+<li><b>Error map:</b> buttons above the Data map switch it to “unsafe places missed” or “safe places flagged”.</li>
+<li><b>From score to chance:</b> in Results, the calibration check per tenth of places.</li>
 <li><b>Philippines:</b> local studies beside the nearest data.</li>
 </ul></div>
 <div class="box"><h3>Lab (needs serve.py)</h3>
 <ul>
-<li><b>What if?:</b> 11 sliders, one per clue. Move them, or click a map square to load its typical values. The score updates at once. Compare it with the cutoff line. A red value means few real places look like that. For a map square, the page also shows its <b>tested score</b>: use that one, because the live score comes from a model that already trained on that square (Chittagong: live 0.91, tested 0.76).</li>
-<li><b>Save a prediction:</b> type a note and save. Saved ones can be loaded back or downloaded as CSV.</li>
-<li><b>History:</b> every run is saved. Pick two to compare settings, scores and clue importance.</li>
+<li><b>What if?:</b> 11 sliders, one per clue. Move them, click a map square, or pick an area from the list (works with the keyboard) to load its typical values. It also shows the calibrated chance. The score updates at once. Compare it with the cutoff line. A red value means few real places look like that. For a map square, the page also shows its <b>tested score</b>: use that one, because the live score comes from a model that already trained on that square (Chittagong: live 0.91, tested 0.76).</li>
+<li><b>Save a prediction:</b> type a note and save. Saved ones can be loaded back, hidden, or downloaded as CSV. Hiding never deletes: the line stays in predictions.jsonl.</li>
+<li><b>History:</b> every run is saved. Pick two to compare settings, scores and clue importance, and add a note to a run.</li>
 <li><b>Run:</b> start a new run. “Run settings” changes trees, regions, the limit and the clues (any of 51). The server checks every value first.</li>
 </ul></div>
 </div>
@@ -515,7 +531,9 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <dt>Panel</dt><dd>So you use 0.44?</dd>
 <dt>You</dt><dd>It flags 39% of all places. In practice, the budget sets the cutoff: test from the top of the list down as far as money allows.</dd>
 <dt>Panel</dt><dd>Is 0.44 a 44% chance?</dd>
-<dt>You</dt><dd>No. Class weights shift the scores. Read them as a ranking, not as a probability.</dd>
+<dt>You</dt><dd>No. The raw score is a ranking. We calibrated it: a score of 0.44 means about a 23% chance. The page shows both.</dd>
+<dt>Panel</dt><dd>Can you trust the calibrated chance?</dd>
+<dt>You</dt><dd>On average, yes: it beats always saying 19%. Per area, not fully: high-risk areas such as Chittagong are under-called.</dd>
 </dl></div>
 <div><h3>Chain 4 · Class imbalance</h3><dl class="dlg">
 <dt>Panel</dt><dd>Your classes are uneven. Does that matter?</dd>
@@ -604,6 +622,8 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div><h3>What is out-of-fold?</h3><p>A score given by a model that did not train on that row.</p></div>
 <div><h3>How long does a run take?</h3><p>A few minutes or less with 100 trees. The fake-data check takes about 12 seconds.</p></div>
 <div><h3>What tools did you use?</h3><p>Python with pandas, NumPy, scikit-learn and matplotlib. A small standard-library web server. One HTML page.</p></div>
+<div><h3>What is calibration?</h3><p>Turning a score into a chance that matches what really happens. We fit it on regions the model never saw.</p></div>
+<div><h3>What is a Brier score?</h3><p>The average squared error of a chance. 0 is perfect. Ours: 0.138, against 0.155 for always saying 19%.</p></div>
 <div><h3>How big is the saved model?</h3><p>About 6 MB with 100 trees (leaf 30).</p></div>
 <div><h3>Can it replace lab tests?</h3><p>No. It decides the order of testing. A lab confirms.</p></div>
 <div><h3>What would you do next?</h3><p>Add local measurements, try gradient boosting, test more clues, use permutation importance, and check against the Philippine studies.</p></div>
@@ -617,7 +637,8 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <li><b>Moderate skill.</b> 0.71 on unseen regions. Useful for ranking, not for final answers.</li>
 <li><b>No Philippine data.</b> Use here would need local checks.</li>
 <li><b>Biased sampling.</b> Testing happened where people suspected problems.</li>
-<li><b>Scores are not chances.</b> Class weights shift them.</li>
+<li><b>Chances are right on average, not per area.</b> Raw scores are not chances; calibrated chances under-call high-risk areas.</li>
+<li><b>Misses where arsenic is rare.</b> The error map shows most misses in the United States and Europe.</li>
 <li><b>Light tuning.</b> We tuned the forest’s leaf size (0.71 to 0.73) and 12 gradient boosting settings (none beat the forest). Wider searches might still find a little more.</li>
 <li><b>Edge leak.</b> With a 100 km buffer around test regions, the score falls from 0.73 to 0.71.</li>
 <li><b>Importance is not cause.</b> It shows what the model leaned on.</li>
@@ -656,6 +677,8 @@ img.fc{display:block;width:100%;max-width:820px;height:auto;margin:0 auto 10px;b
 <div><b>Logistic regression</b><span>A simple model where each clue pushes risk steadily up or down.</span></div>
 <div><b>Gradient boosting</b><span>Trees built one after another, each fixing the last one’s errors.</span></div>
 <div><b>Baseline</b><span>A simple model to compare against.</span></div>
+<div><b>Calibration</b><span>Turning a score into a chance that matches what happens.</span></div>
+<div><b>Brier score</b><span>Average squared error of a chance. Lower is better.</span></div>
 </div>
 </section>
 
