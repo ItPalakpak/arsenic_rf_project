@@ -16,6 +16,7 @@ class InlineAssetsTest(unittest.TestCase):
         (self.root / "assets" / "js").mkdir(parents=True)
         (self.root / "assets" / "a.css").write_text("body{color:red}\n", encoding="utf-8")
         (self.root / "assets" / "js" / "a.js").write_text("var x='\\1 $1';\n", encoding="utf-8")
+        (self.root / "assets" / "favicon.svg").write_text("<svg/>", encoding="utf-8")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -50,6 +51,10 @@ class InlineAssetsTest(unittest.TestCase):
                          ((self.root / "assets" / "a.css").resolve(), "text/css"))
         self.assertEqual(inline.asset_path(self.root, "/assets/js/a.js?v=1"),
                          ((self.root / "assets" / "js" / "a.js").resolve(), "application/javascript"))
+        self.assertEqual(inline.asset_path(self.root, "/assets/favicon.svg"),
+                         ((self.root / "assets" / "favicon.svg").resolve(), "image/svg+xml"))
+        inlined = inline.inline_assets('<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">', self.root)
+        self.assertIn("data:image/svg+xml;base64,", inlined)
         (self.root / "secret.js").write_text("x", encoding="utf-8")
         (self.root / "assets" / "note.txt").write_text("x", encoding="utf-8")
         for bad in ("/assets/../secret.js", "/assets/nope.js", "/assets/note.txt", "/assets/", "/other/a.css"):

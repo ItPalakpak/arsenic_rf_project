@@ -178,6 +178,8 @@ class H(BaseHTTPRequestHandler):
             if not page.exists():
                 page = HERE / "report_template.html"
             return self._send(200, page.read_bytes(), "text/html")
+        if self.path == "/favicon.ico" and (HERE / "assets" / "favicon.svg").is_file():
+            return self._send(200, (HERE / "assets" / "favicon.svg").read_bytes(), "image/svg+xml")
         asset = inline.asset_path(HERE, self.path)
         if asset:
             return self._send(200, asset[0].read_bytes(), asset[1])
