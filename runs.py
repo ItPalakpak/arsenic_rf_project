@@ -20,11 +20,18 @@ def new_id(t=None):
 
 
 def archive(root, results, report, t=None):
-    """Copy one run's results.json and report.html into root/<id>/ and return that folder."""
+    """Copy one run's results.json and report.html into root/<id>/ and return that folder.
+    Linked assets/ are inlined into the archived copy so saved runs stay self-contained snapshots."""
     d = pathlib.Path(root) / new_id(t)
     d.mkdir(parents=True)  # fails loudly if two runs share the same second
     shutil.copy2(results, d / "results.json")
-    shutil.copy2(report, d / "report.html")
+    report = pathlib.Path(report)
+    if (report.parent / "assets").is_dir():
+        import inline
+        (d / "report.html").write_text(inline.inline_assets(report.read_text(encoding="utf-8"), report.parent),
+                                       encoding="utf-8")
+    else:
+        shutil.copy2(report, d / "report.html")
     return d
 
 

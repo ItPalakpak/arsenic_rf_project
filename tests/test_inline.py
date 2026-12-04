@@ -45,6 +45,16 @@ class InlineAssetsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             inline.inline_assets('<script src="assets/../secret.js"></script>', self.root)
 
+    def test_asset_path_serves_css_and_js_and_blocks_traversal(self):
+        self.assertEqual(inline.asset_path(self.root, "/assets/a.css"),
+                         ((self.root / "assets" / "a.css").resolve(), "text/css"))
+        self.assertEqual(inline.asset_path(self.root, "/assets/js/a.js?v=1"),
+                         ((self.root / "assets" / "js" / "a.js").resolve(), "application/javascript"))
+        (self.root / "secret.js").write_text("x", encoding="utf-8")
+        (self.root / "assets" / "note.txt").write_text("x", encoding="utf-8")
+        for bad in ("/assets/../secret.js", "/assets/nope.js", "/assets/note.txt", "/assets/", "/other/a.css"):
+            self.assertIsNone(inline.asset_path(self.root, bad), bad)
+
 
 class PageIsStaleTest(unittest.TestCase):
     def setUp(self):

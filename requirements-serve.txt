@@ -1,0 +1,7 @@
+# Slim runtime dependencies for serving report.html and model.joblib on Render (512 MB RAM tier).
+# Matches the exact versions in requirements.txt so model.joblib loads cleanly.
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+pandas==3.0.6

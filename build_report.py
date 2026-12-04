@@ -5,9 +5,8 @@ Inject the results of well_risk_rf.py into the HTML report.
   python well_risk_rf.py ... --export-json results.json
   python build_report.py --results results.json --template report_template.html --out report.html
 
-Open report.html in any browser. It is fully self-contained (works offline,
-apart from the Google Fonts, which fall back to system fonts): the CSS and JS that the
-template links from assets/ are copied into it.
+Open report.html in any browser (keep assets/ next to it), or serve it via serve.py.
+Pass --inline to copy assets/ directly into report.html as a single file.
 The template keeps its placeholder, so you can re-run this as often as you like.
 """
 import argparse
@@ -21,12 +20,14 @@ a = argparse.ArgumentParser()
 a.add_argument("--results", default="results.json")
 a.add_argument("--template", default="report_template.html")
 a.add_argument("--out", default="report.html")
+a.add_argument("--inline", action="store_true", help="inline assets/ into the HTML instead of linking them")
 a.add_argument("--archive", default=None, help="also save this run to the history folder, e.g. runs")
 args = a.parse_args()
 
-data = json.loads(pathlib.Path(args.results).read_text())
+data = json.loads(pathlib.Path(args.results).read_text(encoding="utf-8"))
 html = pathlib.Path(args.template).read_text(encoding="utf-8")
-html = inline.inline_assets(html, pathlib.Path(args.template).resolve().parent)
+if args.inline:
+    html = inline.inline_assets(html, pathlib.Path(args.template).resolve().parent)
 
 pattern = re.compile(r"/\*__DATA__\*/.*?/\*__END__\*/", re.S)
 if not pattern.search(html):

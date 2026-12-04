@@ -32,6 +32,21 @@ def page_is_stale(page, root):
     return newest > page.stat().st_mtime
 
 
+ASSET_TYPES = {".css": "text/css", ".js": "application/javascript"}
+
+
+def asset_path(root, url_path):
+    """Safe (path, content_type) for a GET /assets/... request, or None (blocks ../ and unknown files)."""
+    rel = (url_path or "").split("?", 1)[0].lstrip("/")
+    if not rel.startswith("assets/"):
+        return None
+    assets = (pathlib.Path(root) / "assets").resolve()
+    p = (pathlib.Path(root) / rel).resolve()
+    if assets not in p.parents or not p.is_file() or p.suffix not in ASSET_TYPES:
+        return None
+    return p, ASSET_TYPES[p.suffix]
+
+
 def inline_assets(html, root):
     """Replace asset links with their file contents. `root` is the folder that holds assets/."""
     def style(m):

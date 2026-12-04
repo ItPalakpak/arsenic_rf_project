@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-Local server for the arsenic report. One click on "Run experiment" in the page
+Local (and cloud-demo) server for the arsenic report. One click on "Run experiment" in the page
 runs well_risk_rf.py, then build_report.py, then reloads the page with new results.
 
   python serve.py --csv arsenic_concentrations_predictor_data.csv
   (opens http://localhost:8000)
 
-Standard library only. Binds to 127.0.0.1, so it is reachable only from your
-own computer. The button may send run settings; run_settings.py checks them and the
-command is built only from checked values, as a list (no shell).
-Keep serve.py, well_risk_rf.py, build_report.py, report_template.html, assets/ and the
-CSV in the same folder.
+Standard library only. Locally binds to 127.0.0.1, so it is reachable only from your
+own computer (pass --allow-tunnel for a temporary *.trycloudflare.com defense link).
+On Render (RENDER_EXTERNAL_HOSTNAME + PORT), binds 0.0.0.0:$PORT in read-only demo mode
+(Report, Run history and What if? work live; live retraining is disabled).
 """
 import argparse
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -37,19 +37,47 @@ MAX_BODY = 4096
 FEATURES = ("pet precip aridity temp aet alpha_Priestley_Taylor twi "
             "clay_topsoil pH_subsoil sand_subsoil fluvisols").split()
 
-a = argparse.ArgumentParser()
-a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
-a.add_argument("--port", type=int, default=8000)
-a.add_argument("--trees", type=int, default=100)
-a.add_argument("--blocks", type=int, default=100)
-a.add_argument("--repeats", type=int, default=5, help="region layouts per run (scores get a spread)")
-a.add_argument("--no-browser", action="store_true")
-args = a.parse_args()
+CLOUD_NO_RUN = ("Live retraining is disabled on the free cloud demo (CPU/RAM limit). "
+                "What if? and Run history work live; re-run locally or via start_tunnel.bat.")
 
-if not (HERE / args.csv).exists() and not pathlib.Path(args.csv).exists():
-    sys.exit(f"CSV not found: {args.csv}. Put it next to serve.py or pass --csv PATH.")
-ALLOWED = run_settings.allowed_features(HERE / args.csv if (HERE / args.csv).exists() else args.csv)
-DEFAULTS = {"trees": args.trees, "blocks": args.blocks, "threshold": 10.0, "features": FEATURES}
+
+def find_csv(here, csv_arg):
+    """Path to the data CSV if present (next to `here` or as given), else None."""
+    if not csv_arg:
+        return None
+    for p in (pathlib.Path(here) / csv_arg, pathlib.Path(csv_arg)):
+        if p.is_file():
+            return p
+    return None
+
+
+def host_ok(host_header, render_host="", allow_tunnel=False, extra_hosts=()):
+    """Allow localhost/127.0.0.1, Render's hostname when deployed, or *.trycloudflare.com in tunnel mode."""
+    h = (host_header or "").split(":", 1)[0].strip().lower()
+    if not h:
+        return False
+    allowed = {"localhost", "127.0.0.1"}
+    if render_host:
+        allowed.add(render_host.strip().lower())
+    allowed.update(x.strip().lower() for x in extra_hosts if x and x.strip())
+    if h in allowed:
+        return True
+    if allow_tunnel and h.endswith(".trycloudflare.com") and len(h) > len(".trycloudflare.com"):
+        sub = h[:-len(".trycloudflare.com")]
+        return "." not in sub and all(c.isalnum() or c == "-" for c in sub)
+    return False
+
+
+# Runtime configuration populated by configure() / main()
+ARGS = None
+CSV_PATH = None
+RENDER_HOST = ""
+EXTRA_HOSTS = ()
+ALLOW_TUNNEL = False
+CAN_RUN = False
+RUN_REASON = ""
+ALLOWED = list(FEATURES)
+DEFAULTS = {"trees": 100, "blocks": 100, "threshold": 10.0, "features": FEATURES}
 
 STATE = {"state": "idle", "log": [], "started": None, "step": ""}
 LOCK = threading.Lock()
@@ -67,11 +95,12 @@ def commands(s):
     """The two steps of a run; `s` is the output of run_settings.check(). Both write staged files
     (results.new.json, ...); pipeline() swaps them in only when both steps succeed."""
     py, st = sys.executable, runs.staged
+    csv_arg = str(CSV_PATH) if CSV_PATH else ARGS.csv
     return [
-        ("training", [py, "-u", "well_risk_rf.py", "--csv", args.csv, "--lat", "Latitude",
+        ("training", [py, "-u", "well_risk_rf.py", "--csv", csv_arg, "--lat", "Latitude",
                       "--lon", "Longitude", "--target", "As_ppb", "--missing", "-9999",
                       "--blocks", str(s["blocks"]), "--trees", str(s["trees"]), "--threshold", str(s["threshold"]),
-                      "--repeats", str(args.repeats), "--export-json", st("results.json"),
+                      "--repeats", str(ARGS.repeats), "--export-json", st("results.json"),
                       "--model", st("model.joblib"), "--out", st("ranked_wells.csv"), "--features", *s["features"]]),
         ("building report", [py, "-u", "build_report.py", "--results", st("results.json"),
                              "--template", "report_template.html", "--out", st("report.html")]),
@@ -115,35 +144,48 @@ class H(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def _send(self, code, body, ctype="application/json", extra=None):
-        data = body if isinstance(body, bytes) else body.encode("utf-8")
+    def _head(self, code, ctype="application/json", length=0, extra=None):
         self.send_response(code)
         self.send_header("Content-Type", ctype + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
+
+    def _send(self, code, body, ctype="application/json", extra=None):
+        data = body if isinstance(body, bytes) else body.encode("utf-8")
+        self._head(code, ctype, len(data), extra)
         self.wfile.write(data)
 
     def _host_ok(self):
-        return self.headers.get("Host", "").split(":")[0] in ("localhost", "127.0.0.1")
+        return host_ok(self.headers.get("Host", ""), RENDER_HOST, ALLOW_TUNNEL, EXTRA_HOSTS)
+
+    def do_HEAD(self):
+        if not self._host_ok():
+            return self._head(403)
+        if self.path in ("/", "/report.html"):
+            return self._head(200, "text/html")
+        if self.path == "/status":
+            return self._head(200)
+        self._head(404)
 
     def do_GET(self):
         if not self._host_ok():
             return self._send(403, '{"error":"bad host"}')
         if self.path in ("/", "/report.html"):
             page = HERE / "report.html"
-            if page.exists():
-                return self._send(200, page.read_bytes(), "text/html")
-            # before the first run (e.g. a fresh clone) show the template, with its assets/ inlined
-            tpl = (HERE / "report_template.html").read_text(encoding="utf-8")
-            return self._send(200, inline.inline_assets(tpl, HERE), "text/html")
+            if not page.exists():
+                page = HERE / "report_template.html"
+            return self._send(200, page.read_bytes(), "text/html")
+        asset = inline.asset_path(HERE, self.path)
+        if asset:
+            return self._send(200, asset[0].read_bytes(), asset[1])
         if self.path == "/status":
             return self._send(200, json.dumps(snapshot()))
         if self.path == "/settings":
             return self._send(200, json.dumps({"limits": run_settings.LIMITS, "allowed": ALLOWED,
-                                               "defaults": DEFAULTS}))
+                                               "defaults": DEFAULTS, "can_run": CAN_RUN, "reason": RUN_REASON}))
         if self.path == "/runs":
             return self._send(200, json.dumps(runs.list_runs(RUNS)))
         if self.path.startswith("/runs/"):
@@ -172,6 +214,8 @@ class H(BaseHTTPRequestHandler):
             return self._small_write(lambda b: runs.set_note(RUNS, rid, b.get("note")))
         if self.path != "/run":
             return self._send(404, '{"error":"not found"}')
+        if not CAN_RUN:
+            return self._send(403, json.dumps({"error": RUN_REASON or CLOUD_NO_RUN}))
         try:
             settings = run_settings.check(self._body(), ALLOWED, DEFAULTS)
         except ValueError as e:  # nothing runs on bad settings
@@ -245,11 +289,6 @@ class H(BaseHTTPRequestHandler):
         self._send(200, json.dumps(rec))
 
 
-seeded = runs.seed(RUNS, HERE / "results.json", HERE / "report.html")
-if seeded:
-    print(f"Saved your last results as the first history entry: {seeded.name}")
-
-
 def rebuild_if_stale():
     """After a template or assets/ change, rebuild the page from the last results.
     No retraining and no history entry; on failure keep serving the old page."""
@@ -266,13 +305,67 @@ def rebuild_if_stale():
               + (done.stderr or done.stdout).strip()[-800:])
 
 
-rebuild_if_stale()
+def configure(argv=None, env=None, here=HERE):
+    """Parse CLI + environment and compute runtime mode (local, tunnel, or Render cloud demo)."""
+    global ARGS, CSV_PATH, RENDER_HOST, EXTRA_HOSTS, ALLOW_TUNNEL, CAN_RUN, RUN_REASON, ALLOWED, DEFAULTS
+    env = os.environ if env is None else env
+    render_host = env.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+    extra = tuple(x.strip() for x in env.get("ALLOWED_HOSTS", "").split(",") if x.strip())
 
-url = f"http://localhost:{args.port}"
-print(f"Serving {url}   (Ctrl+C to stop)")
-if not args.no_browser:
-    webbrowser.open(url)
-try:
-    ThreadingHTTPServer(("127.0.0.1", args.port), H).serve_forever()
-except KeyboardInterrupt:
-    print("\nStopped.")
+    a = argparse.ArgumentParser()
+    a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
+    a.add_argument("--host", default="0.0.0.0" if render_host else "127.0.0.1")
+    a.add_argument("--port", type=int, default=int(env.get("PORT") or 8000))
+    a.add_argument("--trees", type=int, default=100)
+    a.add_argument("--blocks", type=int, default=100)
+    a.add_argument("--repeats", type=int, default=5, help="region layouts per run (scores get a spread)")
+    a.add_argument("--allow-tunnel", action="store_true",
+                   help="accept *.trycloudflare.com Host headers for a temporary defense tunnel")
+    a.add_argument("--no-browser", action="store_true")
+    ARGS = a.parse_args(argv)
+
+    RENDER_HOST = render_host
+    EXTRA_HOSTS = extra
+    ALLOW_TUNNEL = ARGS.allow_tunnel
+    CSV_PATH = find_csv(here, ARGS.csv)
+    DEFAULTS = {"trees": ARGS.trees, "blocks": ARGS.blocks, "threshold": 10.0, "features": FEATURES}
+
+    if render_host:
+        CAN_RUN = False
+        RUN_REASON = CLOUD_NO_RUN
+        ALLOWED = run_settings.allowed_features(CSV_PATH) if CSV_PATH else list(FEATURES)
+    elif CSV_PATH:
+        CAN_RUN = True
+        RUN_REASON = ""
+        ALLOWED = run_settings.allowed_features(CSV_PATH)
+    else:
+        CAN_RUN = False
+        RUN_REASON = f"CSV not found ({ARGS.csv}): What if? and Run history work; add the CSV to re-run."
+        ALLOWED = list(FEATURES)
+    return ARGS
+
+
+def main():
+    args = configure()
+    if not CAN_RUN:
+        print(f"Note: {RUN_REASON}")
+    seeded = runs.seed(RUNS, HERE / "results.json", HERE / "report.html")
+    if seeded:
+        print(f"Saved your last results as the first history entry: {seeded.name}")
+    rebuild_if_stale()
+
+    shown_host = "localhost" if args.host == "127.0.0.1" else args.host
+    url = f"http://{shown_host}:{args.port}"
+    print(f"Serving {url}   (Ctrl+C to stop)")
+    if ALLOW_TUNNEL:
+        print("Tunnel mode enabled: accepting *.trycloudflare.com Host headers on local 127.0.0.1.")
+    if not args.no_browser and not RENDER_HOST:
+        webbrowser.open(f"http://localhost:{args.port}")
+    try:
+        ThreadingHTTPServer((args.host, args.port), H).serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+
+
+if __name__ == "__main__":
+    main()

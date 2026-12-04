@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: arsenic-rf-report
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-serve.txt
+    startCommand: python -u serve.py --no-browser
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"

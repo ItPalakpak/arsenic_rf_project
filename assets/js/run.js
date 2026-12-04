@@ -17,6 +17,7 @@ if(ARCH){b.disabled=true;st.textContent='This is a saved run. Use "Back to lates
 function poll(){clearTimeout(t);fetch('/status',{cache:'no-store'}).then(function(r){return r.json()}).then(function(s){fails=0;
 lg.textContent=s.log.slice(-18).join('\n');lg.scrollTop=lg.scrollHeight;lg.style.display=s.log.length?'block':'none';
 if(s.state==='running'){sawRun=true;b.disabled=true;st.textContent='Running ('+s.step+'), '+s.elapsed+'s. This can take several minutes.'}
+else if(SET&&SET.can_run===false){b.disabled=true;st.textContent=SET.reason||'Live retraining is disabled on this server.'}
 else if(s.state==='done'){if(clicked){st.textContent='Done. Reloading…';location.reload()}else{b.disabled=false;st.textContent=sawRun||newer?'A run finished. Reload to see its results.':'Ready. A previous run finished.'}}
 else if(s.state==='error'){b.disabled=false;st.textContent='Run failed. See the log below.'}
 else{b.disabled=false;st.textContent='Ready.'}
@@ -34,6 +35,7 @@ fetch('/settings',{cache:'no-store'}).then(function(r){return r.json()}).then(fu
 [['rstrees','trees'],['rsblocks','blocks'],['rsthr','threshold']].forEach(function(x){var i=el(x[0]);i.min=L[x[1]][0];i.max=L[x[1]][1];i.value=m[x[1]]!=null?m[x[1]]:s.defaults[x[1]]});
 el('rsfeats').innerHTML=s.allowed.map(function(f){return '<label><input type="checkbox" value="'+esc(f)+'"><span>'+esc(FN[f]?FN[f]+' ('+f+')':f)+'</span></label>'}).join('');
 tick(m.features||s.defaults.features);el('rset').classList.remove('off');
+if(s.can_run===false){b.disabled=true;st.textContent=s.reason||'Live retraining is disabled on this server.'}
 el('rset').addEventListener('input',hint);el('rsdef').onclick=function(){tick(s.defaults.features)};el('rsall').onclick=function(){tick(s.allowed)}}).catch(function(){});
 b.onclick=function(){clicked=true;b.disabled=true;st.textContent='Starting…';
 var body=SET?JSON.stringify({trees:+el('rstrees').value,blocks:+el('rsblocks').value,threshold:+el('rsthr').value,features:chosen()}):undefined;
