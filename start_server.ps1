@@ -11,10 +11,10 @@ param([int]$Port = 8000, [switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $py = Join-Path $here '.venv\Scripts\python.exe'
-$csv = 'arsenic_concentrations_predictor_data.csv'
+$csv = 'data\arsenic_concentrations_predictor_data.csv'
 
 if (-not (Test-Path $py)) { Write-Host "No .venv found. Run the setup in README.md first."; exit 1 }
-if (-not (Test-Path (Join-Path $here $csv))) { Write-Host "Data file $csv not found next to serve.py."; exit 1 }
+if (-not (Test-Path (Join-Path $here $csv))) { Write-Host "Data file $csv not found in the project folder."; exit 1 }
 
 function Get-Listeners([int]$p) {
     Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue |
@@ -54,7 +54,7 @@ foreach ($p in @($Port) + (($Port + 10)..($Port + 19))) {
 if (-not $chosen) { Write-Host "No free port between $Port and $($Port + 19)."; exit 1 }
 
 Write-Host "Starting the report server on http://localhost:$chosen  (close this window or press Ctrl+C to stop)"
-$serveArgs = @('-u', (Join-Path $here 'serve.py'), '--csv', $csv, '--port', $chosen)
+$serveArgs = @('-u', (Join-Path $here 'src\serve.py'), '--csv', $csv, '--port', $chosen)
 if ($NoBrowser) { $serveArgs += '--no-browser' }
 Set-Location $here
 & $py @serveArgs

@@ -4,8 +4,8 @@ Experiments on the region test (spatial CV): forest settings, clue sets, buffer 
 Every row uses the same region layouts, so rows are comparable. Results go to
 Documentations/experiments.md. Nothing here changes the model the page uses.
 
-  python experiments.py                    # all four groups, 3 layouts each (about 30 to 60 min)
-  python experiments.py --only buffer --layouts 1 --out Documentations/experiments_buffer.md
+  python src/experiments.py                    # all four groups, 3 layouts each (about 30 to 60 min)
+  python src/experiments.py --only buffer --layouts 1 --out Documentations/experiments_buffer.md
 """
 import argparse
 import pathlib
@@ -16,6 +16,8 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 
 import well_risk_rf as w
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent  # project folder (this file is in src/)
 
 BASE = ("pet precip aridity temp aet alpha_Priestley_Taylor twi "
         "clay_topsoil pH_subsoil sand_subsoil fluvisols").split()
@@ -48,11 +50,11 @@ def score(df, y, feats, layouts, blocks, model, buffer_km=0.0):
 
 def main():
     a = argparse.ArgumentParser()
-    a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
+    a.add_argument("--csv", default=str(ROOT / "data" / "arsenic_concentrations_predictor_data.csv"))
     a.add_argument("--layouts", type=int, default=3)
     a.add_argument("--blocks", type=int, default=100)
     a.add_argument("--only", choices=["settings", "clues", "buffer", "boosting"])
-    a.add_argument("--out", default=str(pathlib.Path(__file__).with_name("Documentations") / "experiments.md"))
+    a.add_argument("--out", default=str(ROOT / "Documentations" / "experiments.md"))
     args = a.parse_args()
 
     raw = pd.read_csv(args.csv, on_bad_lines="skip").replace(-9999, np.nan)

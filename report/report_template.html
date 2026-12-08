@@ -6,6 +6,8 @@
 <script src="assets/js/boot.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <link rel="stylesheet" href="assets/report.css">
 </head><body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
@@ -92,9 +94,11 @@
 <h3 style="margin-top:28px">Where is arsenic over the limit?</h3>
 <div id="mapslot-data"><div id="mapbox">
 <p class="small" id="mapcap"></p>
+<div class="leg off" id="mapbase" role="group" aria-label="Map background"></div>
 <div class="leg" id="views" role="group" aria-label="Map zoom"></div>
 <div class="leg off" id="mapmode" role="group" aria-label="What the map shows"></div>
 <svg id="map" viewBox="0 0 720 360" role="img" aria-label="World grid map of the share of arsenic samples above 10 micrograms per liter"></svg>
+<div id="lmap" hidden role="region" aria-label="Real-world map with the same grid squares; drag to move, scroll to zoom"></div>
 <p class="small" id="wimap" aria-live="polite"></p>
 <div class="leg" id="mapleg" style="margin-top:10px"></div></div></div>
 <h3 style="margin-top:34px">Highest-risk areas</h3>

@@ -61,7 +61,8 @@ if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}st.textContent='
 function load(i){var c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;tested(i);
 var here=document.getElementById('mapbox').parentElement.id==='mapslot-wi';
 document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')}
-if(W.cells.length===C.length){mp.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('rect[data-i]');if(!r||box.classList.contains('off'))return;load(+r.dataset.i)});
+if(W.cells.length===C.length){[mp,LM&&lmEl].forEach(function(el){if(el)el.addEventListener('click',function(e){var r=e.target.closest&&e.target.closest('[data-i]');
+if(!r||box.classList.contains('off')||(LM&&LM.dragging.moved()))return;load(+r.dataset.i)})});
 // keyboard and screen-reader route to the same squares: one entry per named area, its busiest square
 var best={};C.forEach(function(c,i){var a=c[6];if(AR[a]&&(best[a]==null||c[2]>C[best[a]][2]))best[a]=i});
 var opts=Object.keys(best).map(function(a){return [AR[a],best[a]]}).sort(function(x,y){return x[0].localeCompare(y[0])});

@@ -11,12 +11,12 @@ them shows how much a naive evaluation overstates real-world accuracy.
 
 Usage
 -----
-  python well_risk_rf.py --demo                       # synthetic data, sanity check
-  python well_risk_rf.py --csv wells.csv \
+  python src/well_risk_rf.py --demo                    # synthetic data, sanity check
+  python src/well_risk_rf.py --csv wells.csv \
       --lat latitude --lon longitude --target arsenic_ugL \
       --features depth_m elevation_m                  # your own data
   # Optional: sample extra predictor rasters (GeoTIFFs in EPSG:4326) at each well
-  python well_risk_rf.py --csv wells.csv --lat lat --lon lon --target as_ppb \
+  python src/well_risk_rf.py --csv wells.csv --lat lat --lon lon --target as_ppb \
       --rasters soil_ph.tif elevation.tif --raster-names soil_ph elevation
 """
 import argparse
@@ -29,6 +29,9 @@ from sklearn.cluster import KMeans
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import average_precision_score, f1_score, precision_recall_curve, roc_auc_score
 from sklearn.model_selection import GroupKFold, StratifiedKFold, cross_val_predict
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent  # project folder (this file is in src/)
+DATA = ROOT / "data"
 
 
 # ---------------------------------------------------------------- data
@@ -532,18 +535,18 @@ def main():
                    help="region layouts for the spatial CV; scores are reported as mean and spread")
     a.add_argument("--buffer-km", type=float, default=0.0,
                    help="drop training rows closer than this to the test regions (0 = off)")
-    a.add_argument("--studies", default=str(pathlib.Path(__file__).with_name("philippine_studies.json")),
+    a.add_argument("--studies", default=str(DATA / "philippine_studies.json"),
                    help="JSON list of local studies to compare with (see philippine_studies.json)")
     a.add_argument("--compare-km", type=float, default=1500.0, help="radius for the local comparison")
-    a.add_argument("--published", default=str(pathlib.Path(__file__).with_name("external") / "eawag" /
+    a.add_argument("--published", default=str(DATA / "external" / "eawag" /
                                               "probability_arsenic_gt_10ppb.tif"),
                    help="Eawag's published probability map (GeoTIFF, optional; needs rasterio)")
-    a.add_argument("--util", default=str(pathlib.Path(__file__).with_name("groundwater_utilization_by_country.csv")),
+    a.add_argument("--util", default=str(DATA / "groundwater_utilization_by_country.csv"),
                    help="groundwater-use-by-country CSV (optional)")
     a.add_argument("--min-n", type=int, default=30, help="minimum measurements for an area to appear in the ranked list")
     a.add_argument("--cell-deg", type=float, default=2.0, help="map grid size in degrees (smaller = finer map)")
     a.add_argument("--skip-random", action="store_true", help="skip the naive random CV (saves time)")
-    a.add_argument("--out", default="ranked_wells.csv")
+    a.add_argument("--out", default=str(ROOT / "outputs" / "ranked_wells.csv"))
     a.add_argument("--export-json", default=None, help="write results for build_report.py (needs random CV)")
     a.add_argument("--model", default=None, help="save the final model for what-if predictions, e.g. model.joblib")
     args = a.parse_args()
@@ -644,8 +647,9 @@ def main():
         ax = imp.iloc[::-1].plot.barh(figsize=(6, 3 + 0.25 * len(imp)))
         ax.set_xlabel("importance")
         plt.tight_layout()
-        plt.savefig("feature_importance.png", dpi=150)
-        print("Wrote feature_importance.png")
+        png = pathlib.Path(args.out).with_name("feature_importance.png")  # next to the ranked CSV
+        plt.savefig(png, dpi=150)
+        print(f"Wrote {png}")
     except Exception as e:  # plotting is optional
         print("Skipped plot:", e)
 

@@ -5,10 +5,10 @@ param([int]$Port = 8000)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $py = Join-Path $here '.venv\Scripts\python.exe'
-$csv = 'arsenic_concentrations_predictor_data.csv'
+$csv = 'data\arsenic_concentrations_predictor_data.csv'
 
 if (-not (Test-Path $py)) { Write-Host "No .venv found. Run the setup in README.md first."; exit 1 }
-if (-not (Test-Path (Join-Path $here $csv))) { Write-Host "Data file $csv not found next to serve.py."; exit 1 }
+if (-not (Test-Path (Join-Path $here $csv))) { Write-Host "Data file $csv not found in the project folder."; exit 1 }
 
 $cfCmd = Get-Command cloudflared -ErrorAction SilentlyContinue
 $cf = if ($cfCmd) { $cfCmd.Source } elseif (Test-Path 'C:\CloudFlare\cloudflared.exe') { 'C:\CloudFlare\cloudflared.exe' } else { $null }
@@ -54,7 +54,7 @@ foreach ($p in @($Port) + (($Port + 10)..($Port + 19))) {
 if (-not $chosen) { Write-Host "No free port between $Port and $($Port + 19)."; exit 1 }
 
 Set-Location $here
-$serveArgs = @('-u', (Join-Path $here 'serve.py'), '--csv', $csv, '--port', $chosen, '--allow-tunnel', '--no-browser')
+$serveArgs = @('-u', (Join-Path $here 'src\serve.py'), '--csv', $csv, '--port', $chosen, '--allow-tunnel', '--no-browser')
 Write-Host "Starting local server on http://127.0.0.1:$chosen (tunnel mode)..."
 $srv = Start-Process -FilePath $py -ArgumentList $serveArgs -WorkingDirectory $here -NoNewWindow -PassThru
 

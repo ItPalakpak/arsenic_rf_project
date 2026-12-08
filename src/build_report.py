@@ -2,10 +2,11 @@
 """
 Inject the results of well_risk_rf.py into the HTML report.
 
-  python well_risk_rf.py ... --export-json results.json
-  python build_report.py --results results.json --template report_template.html --out report.html
+  python src/well_risk_rf.py ... --export-json outputs/results.json
+  python src/build_report.py --results outputs/results.json --template report/report_template.html --out report/report.html
 
-Open report.html in any browser (keep assets/ next to it), or serve it via serve.py.
+With no arguments it uses those default paths (from any working folder).
+Open report/report.html in any browser (keep report/assets/ next to it), or serve it via src/serve.py.
 Pass --inline to copy assets/ directly into report.html as a single file.
 The template keeps its placeholder, so you can re-run this as often as you like.
 """
@@ -16,12 +17,14 @@ import re
 
 import inline
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent  # project folder (this file is in src/)
+
 a = argparse.ArgumentParser()
-a.add_argument("--results", default="results.json")
-a.add_argument("--template", default="report_template.html")
-a.add_argument("--out", default="report.html")
+a.add_argument("--results", default=str(ROOT / "outputs" / "results.json"))
+a.add_argument("--template", default=str(ROOT / "report" / "report_template.html"))
+a.add_argument("--out", default=str(ROOT / "report" / "report.html"))
 a.add_argument("--inline", action="store_true", help="inline assets/ into the HTML instead of linking them")
-a.add_argument("--archive", default=None, help="also save this run to the history folder, e.g. runs")
+a.add_argument("--archive", default=None, help="also save this run to the history folder, e.g. outputs/runs")
 args = a.parse_args()
 
 data = json.loads(pathlib.Path(args.results).read_text(encoding="utf-8"))
@@ -36,7 +39,7 @@ if not pattern.search(html):
 # redraw the flowchart so it matches this run (trees, regions, rows); also save a document-ready SVG
 try:
     import sys
-    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "Documentations"))
+    sys.path.insert(0, str(ROOT / "Documentations"))
     import flowchart
     meta = data["meta"]
     html = re.sub(r"<!--FLOWCHART-->.*?<!--/FLOWCHART-->", lambda m: "<!--FLOWCHART-->" + flowchart.make_svg(meta, "css") + "<!--/FLOWCHART-->", html, flags=re.S)

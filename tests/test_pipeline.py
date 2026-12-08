@@ -9,7 +9,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-HERE = pathlib.Path(__file__).resolve().parent.parent
+HERE = pathlib.Path(__file__).resolve().parent.parent / "src"
 sys.path.insert(0, str(HERE))
 import well_risk_rf  # noqa: E402
 

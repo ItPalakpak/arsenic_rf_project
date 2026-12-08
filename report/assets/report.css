@@ -166,3 +166,11 @@ body{background:#fff}.stat,.stat .n,.stat .t{color:var(--ink)!important}.stat{ba
 .hnote{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 16px}.hnote label{flex-basis:100%}.hnote .sel{flex:1 1 280px}
 .wiact{white-space:nowrap}
 .ph-pub{margin-top:12px}
+
+/* real map (Leaflet): own stacking context so its panes stay under the sticky header and the tooltip */
+#lmap{height:clamp(320px,52vw,600px);border:2px solid var(--ink);background:var(--tile);position:relative;isolation:isolate;font:500 .74rem/1.4 var(--mono)}
+#lmap svg{width:auto;height:auto}/* undo the page-wide svg{width:100%}, which stretches Leaflet's overlay */
+#lmap path[data-i]{cursor:crosshair}#lmap path.on{stroke:var(--ink);stroke-width:3;stroke-opacity:1}#lmap path.hot{stroke:var(--ink);stroke-width:2;stroke-opacity:1}
+#lmap .leaflet-bar{border:2px solid var(--ink);border-radius:0;box-shadow:none}#lmap .leaflet-bar a{background:var(--paper);color:var(--ink);border-radius:0;border-bottom-color:var(--ink)}#lmap .leaflet-bar a:hover{background:var(--ink);color:var(--paper)}
+#lmap .leaflet-control-attribution{background:var(--paper);color:var(--muted);opacity:.85}#lmap .leaflet-control-attribution a{color:var(--ink)}
+@media print{#lmap{display:none!important}#map{display:block!important}#mapbase{display:none!important}}

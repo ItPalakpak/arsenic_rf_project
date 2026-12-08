@@ -81,9 +81,9 @@ def run_page(root, rid):
 
 
 def staged(name):
-    """Name a run writes first, e.g. results.json -> results.new.json."""
+    """Name a run writes first, e.g. results.json -> results.new.json (keeps any folder: outputs/...)."""
     p = pathlib.Path(name)
-    return p.stem + ".new" + p.suffix
+    return str(p.with_name(p.stem + ".new" + p.suffix))
 
 
 def promote(folder, names):

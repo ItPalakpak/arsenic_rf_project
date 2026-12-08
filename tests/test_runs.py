@@ -6,7 +6,7 @@ import tempfile
 import time
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 import runs  # noqa: E402
 
 
@@ -117,6 +117,7 @@ class PromoteTest(unittest.TestCase):
 
     def test_staged_name_keeps_the_extension(self):
         self.assertEqual(runs.staged("report.html"), "report.new.html")
+        self.assertEqual(pathlib.Path(runs.staged("outputs/results.json")), pathlib.Path("outputs/results.new.json"))
 
 
 if __name__ == "__main__":

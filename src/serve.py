@@ -3,7 +3,7 @@
 Local (and cloud-demo) server for the arsenic report. One click on "Run experiment" in the page
 runs well_risk_rf.py, then build_report.py, then reloads the page with new results.
 
-  python serve.py --csv arsenic_concentrations_predictor_data.csv
+  python src/serve.py --csv data/arsenic_concentrations_predictor_data.csv
   (opens http://localhost:8000)
 
 Standard library only. Locally binds to 127.0.0.1, so it is reachable only from your
@@ -28,10 +28,13 @@ import run_settings
 import runs
 import saved_predictions
 
-HERE = pathlib.Path(__file__).resolve().parent
-RUNS = HERE / "runs"
-MODEL = predict.Model(HERE / "model.joblib")
-PREDS = HERE / "predictions.jsonl"
+HERE = pathlib.Path(__file__).resolve().parent   # src/
+ROOT = HERE.parent                               # project folder; runs start here
+OUT = ROOT / "outputs"                           # run outputs, saved runs, saved predictions
+WEB = ROOT / "report"                            # page template, assets/, built report.html
+RUNS = OUT / "runs"
+MODEL = predict.Model(OUT / "model.joblib")
+PREDS = OUT / "predictions.jsonl"
 MODEL_LOCK = threading.Lock()  # one load at a time when several requests arrive together
 MAX_BODY = 4096
 FEATURES = ("pet precip aridity temp aet alpha_Priestley_Taylor twi "
@@ -88,7 +91,8 @@ def log(line):
         STATE["log"] = (STATE["log"] + [line])[-200:]
 
 
-OUTPUTS = ["results.json", "model.joblib", "ranked_wells.csv", "report.html"]  # swapped in together
+OUTPUTS = ["outputs/results.json", "outputs/model.joblib", "outputs/ranked_wells.csv",
+           "report/report.html"]  # relative to ROOT, swapped in together
 
 
 def commands(s):
@@ -97,13 +101,13 @@ def commands(s):
     py, st = sys.executable, runs.staged
     csv_arg = str(CSV_PATH) if CSV_PATH else ARGS.csv
     return [
-        ("training", [py, "-u", "well_risk_rf.py", "--csv", csv_arg, "--lat", "Latitude",
+        ("training", [py, "-u", "src/well_risk_rf.py", "--csv", csv_arg, "--lat", "Latitude",
                       "--lon", "Longitude", "--target", "As_ppb", "--missing", "-9999",
                       "--blocks", str(s["blocks"]), "--trees", str(s["trees"]), "--threshold", str(s["threshold"]),
-                      "--repeats", str(ARGS.repeats), "--export-json", st("results.json"),
-                      "--model", st("model.joblib"), "--out", st("ranked_wells.csv"), "--features", *s["features"]]),
-        ("building report", [py, "-u", "build_report.py", "--results", st("results.json"),
-                             "--template", "report_template.html", "--out", st("report.html")]),
+                      "--repeats", str(ARGS.repeats), "--export-json", st("outputs/results.json"),
+                      "--model", st("outputs/model.joblib"), "--out", st("outputs/ranked_wells.csv"), "--features", *s["features"]]),
+        ("building report", [py, "-u", "src/build_report.py", "--results", st("outputs/results.json"),
+                             "--template", "report/report_template.html", "--out", st("report/report.html")]),
     ]
 
 
@@ -115,15 +119,15 @@ def pipeline(s):
             with LOCK:
                 STATE["step"] = name
             log(f"--- {name} ---")
-            p = subprocess.Popen(cmd, cwd=HERE, stdout=subprocess.PIPE,
+            p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, bufsize=1)
             for line in p.stdout:
                 log(line.rstrip())
             if p.wait() != 0:
                 raise RuntimeError(f"{name} failed (exit code {p.returncode}); the last good results are kept")
         with MODEL_LOCK:  # no What if? load while the model file is swapped
-            runs.promote(HERE, OUTPUTS)
-        log(f"Saved run to {runs.archive(RUNS, HERE / 'results.json', HERE / 'report.html')}")
+            runs.promote(ROOT, OUTPUTS)
+        log(f"Saved run to {runs.archive(RUNS, OUT / 'results.json', WEB / 'report.html')}")
         with LOCK:
             STATE["state"] = "done"
     except Exception as e:  # report to the page instead of dying silently
@@ -174,13 +178,13 @@ class H(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._send(403, '{"error":"bad host"}')
         if self.path in ("/", "/report.html"):
-            page = HERE / "report.html"
+            page = WEB / "report.html"
             if not page.exists():
-                page = HERE / "report_template.html"
+                page = WEB / "report_template.html"
             return self._send(200, page.read_bytes(), "text/html")
-        if self.path == "/favicon.ico" and (HERE / "assets" / "favicon.svg").is_file():
-            return self._send(200, (HERE / "assets" / "favicon.svg").read_bytes(), "image/svg+xml")
-        asset = inline.asset_path(HERE, self.path)
+        if self.path == "/favicon.ico" and (WEB / "assets" / "favicon.svg").is_file():
+            return self._send(200, (WEB / "assets" / "favicon.svg").read_bytes(), "image/svg+xml")
+        asset = inline.asset_path(WEB, self.path)
         if asset:
             return self._send(200, asset[0].read_bytes(), asset[1])
         if self.path == "/status":
@@ -294,12 +298,13 @@ class H(BaseHTTPRequestHandler):
 def rebuild_if_stale():
     """After a template or assets/ change, rebuild the page from the last results.
     No retraining and no history entry; on failure keep serving the old page."""
-    if not (HERE / "results.json").exists() or not inline.page_is_stale(HERE / "report.html", HERE):
+    if not (OUT / "results.json").exists() or not inline.page_is_stale(
+            WEB / "report.html", WEB, [ROOT / "Documentations" / "flowchart.py"]):
         return
     print("The page design changed since report.html was built: rebuilding it from results.json...")
-    done = subprocess.run([sys.executable, "-u", "build_report.py", "--results", "results.json",
-                           "--template", "report_template.html", "--out", "report.html"],
-                          cwd=HERE, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-u", "src/build_report.py", "--results", "outputs/results.json",
+                           "--template", "report/report_template.html", "--out", "report/report.html"],
+                          cwd=ROOT, capture_output=True, text=True)
     if done.returncode == 0:
         print(done.stdout.strip().splitlines()[-1])
     else:
@@ -307,7 +312,7 @@ def rebuild_if_stale():
               + (done.stderr or done.stdout).strip()[-800:])
 
 
-def configure(argv=None, env=None, here=HERE):
+def configure(argv=None, env=None, here=ROOT):
     """Parse CLI + environment and compute runtime mode (local, tunnel, or Render cloud demo)."""
     global ARGS, CSV_PATH, RENDER_HOST, EXTRA_HOSTS, ALLOW_TUNNEL, CAN_RUN, RUN_REASON, ALLOWED, DEFAULTS
     env = os.environ if env is None else env
@@ -315,7 +320,7 @@ def configure(argv=None, env=None, here=HERE):
     extra = tuple(x.strip() for x in env.get("ALLOWED_HOSTS", "").split(",") if x.strip())
 
     a = argparse.ArgumentParser()
-    a.add_argument("--csv", default="arsenic_concentrations_predictor_data.csv")
+    a.add_argument("--csv", default="data/arsenic_concentrations_predictor_data.csv")
     a.add_argument("--host", default="0.0.0.0" if render_host else "127.0.0.1")
     a.add_argument("--port", type=int, default=int(env.get("PORT") or 8000))
     a.add_argument("--trees", type=int, default=100)
@@ -351,7 +356,7 @@ def main():
     args = configure()
     if not CAN_RUN:
         print(f"Note: {RUN_REASON}")
-    seeded = runs.seed(RUNS, HERE / "results.json", HERE / "report.html")
+    seeded = runs.seed(RUNS, OUT / "results.json", WEB / "report.html")
     if seeded:
         print(f"Saved your last results as the first history entry: {seeded.name}")
     rebuild_if_stale()

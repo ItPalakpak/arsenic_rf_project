@@ -5,7 +5,7 @@ import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 import inline  # noqa: E402
 
 
@@ -97,9 +97,9 @@ class PageIsStaleTest(unittest.TestCase):
         fc.parent.mkdir()
         fc.write_text("x", encoding="utf-8")
         self.at(1000, fc)
-        self.assertFalse(inline.page_is_stale(self.page, self.root))
+        self.assertFalse(inline.page_is_stale(self.page, self.root, [fc]))
         self.at(3000, fc)
-        self.assertTrue(inline.page_is_stale(self.page, self.root))
+        self.assertTrue(inline.page_is_stale(self.page, self.root, [fc]))
 
     def test_missing_page_is_stale(self):
         self.page.unlink()
@@ -114,7 +114,7 @@ class PageScriptSyntaxTest(unittest.TestCase):
         node = shutil.which("node")
         if not node:
             self.skipTest("node not installed")
-        js = pathlib.Path(__file__).resolve().parent.parent / "assets" / "js"
+        js = pathlib.Path(__file__).resolve().parent.parent / "report" / "assets" / "js"
         for f in sorted(js.glob("*.js")):
             out = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, f"{f.name}: {out.stderr[:400]}")
