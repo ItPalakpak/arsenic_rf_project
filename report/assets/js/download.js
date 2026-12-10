@@ -1,5 +1,5 @@
 /*DL*/(function(){
-var LIGHT={ink:'#201b17',paper:'#ffffff',accent:'#1547c5','accent-ink':'#ffffff',tile:'#120f0a',muted:'#6a6357'};
+var LIGHT={ink:'#201b17',paper:'#ffffff',accent:'#0f6b6b','accent-ink':'#ffffff',tile:'#120f0a',muted:'#6a6357'};
 function svgText(){var el=document.querySelector('.fc svg');if(!el)return null;var vb=el.viewBox.baseVal,s=new XMLSerializer().serializeToString(el);
 s=s.replace(/var\(--([a-z-]+)\)/g,function(m,n){return LIGHT[n]||'#201b17'});
 s=s.replace(/<svg([^>]*)>/,function(m,a){return '<svg'+a+' width="'+vb.width+'" height="'+vb.height+'"><rect width="'+vb.width+'" height="'+vb.height+'" fill="#ffffff"/>'});
