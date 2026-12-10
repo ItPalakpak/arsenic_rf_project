@@ -25,6 +25,17 @@ THEMES = {
 }
 
 
+def elbow_path(pts, r=12):
+    """SVG path through orthogonal points with rounded corners (an elbow connector)."""
+    d = f"M{pts[0][0]},{pts[0][1]}"
+    for (x0, y0), (x1, y1), (x2, y2) in zip(pts, pts[1:], pts[2:]):
+        a = min(r, (abs(x1 - x0) + abs(y1 - y0)) / 2, (abs(x2 - x1) + abs(y2 - y1)) / 2)
+        sx, sy = (x1 > x0) - (x1 < x0), (y1 > y0) - (y1 < y0)
+        tx, ty = (x2 > x1) - (x2 < x1), (y2 > y1) - (y2 < y1)
+        d += f" L{x1 - sx * a},{y1 - sy * a} Q{x1},{y1} {x1 + tx * a},{y1 + ty * a}"
+    return d + f" L{pts[-1][0]},{pts[-1][1]}"
+
+
 def make_svg(meta=None, theme="css"):
     m = meta or {}
     T = THEMES[theme]
@@ -52,11 +63,10 @@ def make_svg(meta=None, theme="css"):
 
     def arrow(pts, dash=False):
         d = ' stroke-dasharray="6 5"' if dash else ""
-        add(f'<polyline points="{" ".join(f"{x},{y}" for x, y in pts)}" fill="none" stroke="{ink}" '
-            f'stroke-width="2"{d} marker-end="url(#ah)"/>')
+        add(f'<path d="{elbow_path(pts)}" fill="none" stroke="{ink}" stroke-width="2"{d} marker-end="url(#ah)"/>')
 
     def plain(pts):
-        add(f'<polyline points="{" ".join(f"{x},{y}" for x, y in pts)}" fill="none" stroke="{ink}" stroke-width="2"/>')
+        add(f'<path d="{elbow_path(pts)}" fill="none" stroke="{ink}" stroke-width="2"/>')
 
     def proc(cx, cy, w, h, title, sub=None, key=False):
         add(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="5" '

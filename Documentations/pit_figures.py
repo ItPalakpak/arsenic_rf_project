@@ -12,7 +12,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
-from matplotlib.patches import FancyBboxPatch
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
+from matplotlib.path import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -23,7 +24,7 @@ BLUE, ORANGE, GRAY, INK, MUTED = "#257de0", "#f47230", "#9c9c9c", "#191919", "#6
 LIGHT = "#e8f1fc"
 
 plt.rcParams.update({
-    "font.family": "Arial", "font.size": 11, "text.color": INK, "axes.labelcolor": INK,
+    "font.family": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 11, "text.color": INK, "axes.labelcolor": INK,
     "xtick.color": MUTED, "ytick.color": MUTED, "axes.edgecolor": "#cccccc",
     "axes.spines.top": False, "axes.spines.right": False, "savefig.dpi": 200,
 })
@@ -41,6 +42,20 @@ def save(fig, name):
     fig.savefig(os.path.join(OUT, name), bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", name)
+
+
+def elbow(ax, pts, r=0.12, color=INK, lw=1.6, head=True, ls="-"):
+    """Arrow along orthogonal points (right angles only) with rounded corners: an elbow connector."""
+    verts, codes = [pts[0]], [Path.MOVETO]
+    for (x0, y0), (x1, y1), (x2, y2) in zip(pts, pts[1:], pts[2:]):
+        a = min(r, (abs(x1 - x0) + abs(y1 - y0)) / 2, (abs(x2 - x1) + abs(y2 - y1)) / 2)
+        sgn = lambda v: (v > 0) - (v < 0)
+        verts += [(x1 - sgn(x1 - x0) * a, y1 - sgn(y1 - y0) * a), (x1, y1),
+                  (x1 + sgn(x2 - x1) * a, y1 + sgn(y2 - y1) * a)]
+        codes += [Path.LINETO, Path.CURVE3, Path.CURVE3]
+    verts.append(pts[-1]); codes.append(Path.LINETO)
+    ax.add_patch(FancyArrowPatch(path=Path(verts, codes), arrowstyle="-|>" if head else "-",
+                                 mutation_scale=14, color=color, lw=lw, ls=ls, shrinkA=0, shrinkB=0))
 
 
 def flow(name, steps, title, rows=1, filled=()):
@@ -70,8 +85,192 @@ def flow(name, steps, title, rows=1, filled=()):
             a, b = ((x1 + w, y1 + h / 2), (x2, y2 + h / 2)) if x2 > x1 else ((x1, y1 + h / 2), (x2 + w, y2 + h / 2))
         else:
             a, b = (x1 + w / 2, y1), (x2 + w / 2, y2 + h)
-        ax.annotate("", b, a, arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.6))
+        elbow(ax, [a, b])
     save(fig, name)
+
+
+def icon(ax, kind, cx, cy, col, s=0.17):
+    """Small line icons for the architecture boxes (drawn, so no image files are needed)."""
+    from matplotlib.patches import Circle, Ellipse, Rectangle, Wedge
+    lw = 1.6
+    if kind == "person":
+        ax.add_patch(Circle((cx, cy + s * 0.55), s * 0.38, fc="none", ec=col, lw=lw))
+        ax.add_patch(Wedge((cx, cy - s * 0.75), s * 0.8, 0, 180, fc="none", ec=col, lw=lw))
+    elif kind == "browser":
+        ax.add_patch(Rectangle((cx - s, cy - s * 0.8), 2 * s, 1.6 * s, fc="none", ec=col, lw=lw))
+        ax.plot([cx - s, cx + s], [cy + s * 0.4] * 2, color=col, lw=lw)
+        for k in range(3):
+            ax.add_patch(Circle((cx - s * 0.75 + k * s * 0.3, cy + s * 0.6), s * 0.08, fc=col, ec="none"))
+        ax.add_patch(Rectangle((cx - s * 0.75, cy - s * 0.6), s * 0.6, s * 0.75, fc=col, ec="none"))
+    elif kind == "sliders":
+        for k, kx in enumerate((0.4, -0.35, 0.15)):
+            y = cy + s * 0.65 - k * s * 0.65
+            ax.plot([cx - s, cx + s], [y, y], color=col, lw=lw)
+            ax.add_patch(Circle((cx + kx * s, y), s * 0.2, fc="white" if col == INK else BLUE, ec=col, lw=lw, zorder=5))
+    elif kind == "server":
+        for k in range(2):
+            y = cy - s * 0.85 + k * s * 0.9
+            ax.add_patch(FancyBboxPatch((cx - s, y), 2 * s, s * 0.75, boxstyle="round,pad=0,rounding_size=0.03",
+                                        fc="none", ec=col, lw=lw))
+            ax.add_patch(Circle((cx - s * 0.6, y + s * 0.375), s * 0.1, fc=col, ec="none"))
+            ax.plot([cx - s * 0.2, cx + s * 0.7], [y + s * 0.375] * 2, color=col, lw=lw)
+    elif kind == "shield":
+        ax.add_patch(Polygon([(cx, cy + s), (cx + s * 0.85, cy + s * 0.6), (cx + s * 0.7, cy - s * 0.4), (cx, cy - s),
+                              (cx - s * 0.7, cy - s * 0.4), (cx - s * 0.85, cy + s * 0.6)], fc="none", ec=col, lw=lw))
+        ax.plot([cx - s * 0.4, cx - s * 0.08, cx + s * 0.45], [cy, cy - s * 0.35, cy + s * 0.35], color=col, lw=lw)
+    elif kind == "gear":
+        import numpy as np
+        a = np.linspace(0, 2 * np.pi, 33)[:-1]
+        rr = np.where((np.arange(32) // 2) % 2 == 0, s, s * 0.72)
+        ax.add_patch(Polygon(np.c_[cx + rr * np.cos(a), cy + rr * np.sin(a)], fc="none", ec=col, lw=lw))
+        ax.add_patch(Circle((cx, cy), s * 0.3, fc="none", ec=col, lw=lw))
+    elif kind == "database":
+        ax.add_patch(Ellipse((cx, cy + s * 0.7), 1.8 * s, 0.6 * s, fc="none", ec=col, lw=lw))
+        for y in (cy, cy - s * 0.7):
+            ax.add_patch(matplotlib.patches.Arc((cx, y), 1.8 * s, 0.6 * s, theta1=180, theta2=360, ec=col, lw=lw))
+        ax.plot([cx - 0.9 * s] * 2, [cy + s * 0.7, cy - s * 0.7], color=col, lw=lw)
+        ax.plot([cx + 0.9 * s] * 2, [cy + s * 0.7, cy - s * 0.7], color=col, lw=lw)
+    elif kind == "launch":
+        ax.add_patch(Circle((cx, cy), s, fc="none", ec=col, lw=lw))
+        ax.add_patch(Polygon([(cx - s * 0.3, cy + s * 0.45), (cx + s * 0.5, cy), (cx - s * 0.3, cy - s * 0.45)], fc=col, ec="none"))
+
+
+def architecture():
+    """Figure 4: system architecture. Every connector runs along right angles (elbow connectors)."""
+    fig, ax = plt.subplots(figsize=(10, 7.6)); ax.set_xlim(0, 10); ax.set_ylim(0, 7.6); ax.axis("off")
+    def band(x, y, w, h, label):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc=LIGHT,
+                                    ec=BLUE, lw=1.4, ls=(0, (5, 3))))
+        ax.text(x + 0.15, y + h - 0.25, label, fontsize=9.5, fontweight="bold", color=BLUE, family="monospace")
+    def box(x, y, w, h, head, detail, ic, on=False, data=False, stack=False):
+        if data:
+            sk = 0.18
+            ax.add_patch(Polygon([(x + sk, y + h), (x + w, y + h), (x + w - sk, y), (x, y)], fc="white", ec=INK, lw=2))
+        else:
+            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
+                                        fc=BLUE if on else "white", ec=BLUE if on else INK, lw=2))
+        col = "white" if on else INK
+        if stack:  # narrow boxes: icon above a centred title
+            icon(ax, ic, x + w / 2, y + h - 0.3, col)
+            ax.text(x + w / 2, y + h - 0.55, head, ha="center", va="top", fontsize=11, fontweight="bold", color=col)
+        else:      # wide boxes: icon at the left of the title
+            ix = x + (0.55 if data else 0.38)
+            icon(ax, ic, ix, y + h - 0.3, col)
+            ax.text(ix + 0.3, y + h - 0.3, head, ha="left", va="center", fontsize=11, fontweight="bold", color=col)
+        ax.text(x + w / 2, y + 0.14, detail, ha="center", va="bottom", fontsize=8.6,
+                color="white" if on else MUTED, linespacing=1.4)
+    def lab(x, y, t, ha="left"):
+        ax.text(x, y, t, fontsize=8.6, color=MUTED, ha=ha, va="center", style="italic")
+    ax.text(0.05, 7.4, "System architecture: local Python server and web report", fontsize=13, fontweight="bold")
+    band(0.05, 2.25, 2.6, 4.75, "USERS")
+    band(3.0, 4.75, 6.95, 2.25, "WEB PAGE · report.html")
+    band(3.0, 2.25, 6.95, 2.3, "LOCAL SERVER · serve.py")
+    band(3.0, 0.05, 6.95, 2.0, "ML ENGINE · FILES")
+    box(0.25, 4.85, 2.2, 1.65, "Health and water\noffices", "plan testing order", "person", stack=True)
+    box(0.25, 2.45, 2.2, 1.65, "Researchers and\nstudents", "test clues and what-ifs", "person", stack=True)
+    box(0.15, 0.3, 2.4, 1.55, "One-click launcher", "start_server.bat\nport check 8000 / 8010-19", "launch", stack=True)
+    box(3.2, 4.95, 3.1, 1.55, "Report views (offline)", "overview · risk and error map\nhotspots · 74 countries · PH context\nmethod · results · model card", "browser")
+    box(6.65, 4.95, 3.1, 1.55, "Lab views", "What if? (11 sliders)\nsaved predictions and CSV\nrun history and export · run settings", "sliders")
+    box(3.2, 2.45, 3.1, 1.45, "HTTP router and guard", "localhost only · X-Requested-With\nGET /status /runs\nPOST /run /predict", "server", on=True)
+    box(6.65, 2.45, 3.1, 1.45, "Checks and state", "run_settings.py · predict.py\nsaved_predictions.py\nruns.py · inline.py", "shield")
+    box(3.2, 0.25, 3.1, 1.4, "ML and report pipeline", "well_risk_rf.py (forest, 2 tests,\ncalibration) · build_report.py", "gear", on=True)
+    box(6.65, 0.25, 3.1, 1.4, "Data and saved files", "Eawag CSVs · PH studies\nmodel.joblib · results.json\nreport.html · runs/", "database", data=True)
+    elbow(ax, [(2.45, 5.75), (3.2, 5.75)])                                   # offices -> report
+    elbow(ax, [(2.45, 3.25), (2.8, 3.25), (2.8, 5.35), (3.2, 5.35)])         # researchers -> report
+    elbow(ax, [(2.55, 1.0), (2.9, 1.0), (2.9, 2.8), (3.2, 2.8)])             # launcher -> router
+    elbow(ax, [(5.7, 3.9), (5.7, 4.95)]); lab(5.6, 4.65, "serves the page", "right")
+    elbow(ax, [(7.6, 4.95), (7.6, 3.9)]); elbow(ax, [(8.8, 3.9), (8.8, 4.95)]); lab(8.2, 4.65, "JSON", "center")
+    elbow(ax, [(6.3, 3.35), (6.65, 3.35)]); elbow(ax, [(6.65, 2.9), (6.3, 2.9)])
+    elbow(ax, [(5.7, 2.45), (5.7, 1.65)]); lab(5.6, 2.15, "new run", "right")
+    elbow(ax, [(6.3, 0.95), (6.65, 0.95)])
+    elbow(ax, [(7.6, 2.45), (7.6, 1.65)]); elbow(ax, [(8.8, 1.65), (8.8, 2.45)])
+    save(fig, "fig04_architecture.png")
+
+
+def example_tree(nodes):
+    """One real decision tree, 3 questions deep, fitted on all places (the forest grows 100 deeper ones)."""
+    leaves = []
+    def walk(i, d):
+        if nodes[i]["l"] < 0:
+            leaves.append(i); return
+        walk(nodes[i]["l"], d + 1); walk(nodes[i]["r"], d + 1)
+    walk(0, 0)
+    pos, depth = {}, {}
+    def place(i, d):
+        depth[i] = d
+        if nodes[i]["l"] < 0:
+            pos[i] = leaves.index(i) * 1.55 + 0.78
+        else:
+            place(nodes[i]["l"], d + 1); place(nodes[i]["r"], d + 1)
+            pos[i] = (pos[nodes[i]["l"]] + pos[nodes[i]["r"]]) / 2
+        return pos[i]
+    place(0, 0)
+    dmax = max(depth.values())
+    W = len(leaves) * 1.55
+    top = 1.75 * dmax + 0.15 + 0.95
+    fig, ax = plt.subplots(figsize=(W * 1.0, top + 0.75))
+    ax.set_xlim(0, W); ax.set_ylim(-0.1, top + 0.6); ax.axis("off")
+    yof = lambda d: 1.75 * (dmax - d) + 0.15
+    unit = {"twi": "", "aridity": "", "temp": " °C", "clay_topsoil": "%", "fluvisols": "%", "pH_subsoil": "",
+            "aet": " mm", "pet": " mm", "precip": " mm", "sand_subsoil": "%", "alpha_Priestley_Taylor": "%"}
+    for i, nd in enumerate(nodes):
+        if i not in pos:
+            continue
+        x, y, leaf = pos[i], yof(depth[i]), nd["l"] < 0
+        w, h = (1.38, 0.95) if leaf else (2.85, 0.95)
+        hot = leaf and nd["unsafe"] >= 0.3
+        ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
+                                    fc=BLUE if hot else ("white" if leaf else LIGHT), ec=BLUE, lw=1.8))
+        col = "white" if hot else INK
+        if leaf:
+            ax.text(x, y + 0.63, f"{nd['unsafe']:.0%} unsafe", ha="center", va="center", fontsize=10.5,
+                    fontweight="bold", color=col)
+            ax.text(x, y + 0.27, f"{nd['n']:,} places", ha="center", va="center", fontsize=8.8,
+                    color="white" if hot else MUTED)
+        else:
+            t = nd["t"] / 10 if nd["f"] == "pH_subsoil" else nd["t"]
+            tv = f"{t:,.0f}" if t >= 100 else f"{t:.3g}"
+            q = f"{PLAIN.get(nd['f'], nd['f']).split(' (')[0]} ≤ {tv}{unit.get(nd['f'], '')}?"
+            if nd["f"] == "pH_subsoil":
+                q = f"Deep-soil pH ≤ {t:.1f}?"
+            ax.text(x, y + 0.64, q, ha="center", va="center", fontsize=9.6, fontweight="bold", color=INK)
+            ax.text(x, y + 0.28, f"{nd['n']:,} places · {nd['unsafe']:.0%} unsafe", ha="center", va="center",
+                    fontsize=8.6, color=MUTED)
+            for c, word in ((nd["l"], "yes"), (nd["r"], "no")):
+                cx, cy = pos[c], yof(depth[c]) + 0.95
+                mid = (y + cy) / 2
+                elbow(ax, [(x, y), (x, mid), (cx, mid), (cx, cy)], r=0.1, lw=1.4)
+                ax.text((x + cx) / 2, mid + 0.09, word, ha="center", fontsize=8.8, color=MUTED, style="italic")
+    ax.text(0, top + 0.35, "One real decision tree from our data (3 questions deep)",
+            fontsize=13, fontweight="bold")
+    ax.text(W, top + 0.35, "filled = 30% or more unsafe", ha="right", fontsize=9.5, color=MUTED)
+    save(fig, "fig_tree_example.png")
+
+
+def class_balance(cb, m):
+    """Class distribution: overall counts, and the unsafe share in each region-test round."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(10, 3.9), gridspec_kw=dict(width_ratios=[1, 1.25], wspace=0.35))
+    n = cb["safe"] + cb["unsafe"]
+    bars = a1.bar(["Safe\n(10 µg/L or less)", "Unsafe\n(over 10 µg/L)"], [cb["safe"], cb["unsafe"]],
+                  color=[ORANGE, BLUE], width=0.6)
+    for b, v in zip(bars, (cb["safe"], cb["unsafe"])):
+        a1.text(b.get_x() + b.get_width() / 2, v + n * 0.012, f"{v:,}\n({v / n:.1%})", ha="center", fontsize=10.5)
+    a1.set_ylim(0, cb["safe"] * 1.22); a1.set_ylabel("Places")
+    a1.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{int(v):,}"))
+    a1.yaxis.grid(True, color="#eeeeee"); a1.set_axisbelow(True); a1.tick_params(axis="x", colors=INK, labelsize=10.5)
+    a1.set_title("A. About 4 safe places for every unsafe one", fontsize=11.5, fontweight="bold", loc="left")
+    sh = [r[2] for r in cb["rounds"]]
+    bars = a2.bar([f"Round {i + 1}\n{r[1]:,} unsafe" for i, r in enumerate(cb["rounds"])], sh, color=GRAY, width=0.6)
+    for b, r in zip(bars, cb["rounds"]):
+        a2.text(b.get_x() + b.get_width() / 2, r[2] - 0.012, f"{r[2]:.0%}", ha="center", va="top", fontsize=10.5,
+                color="white", fontweight="bold")
+    a2.axhline(m["positive_rate"], ls="--", color=INK, lw=1.2)
+    a2.text(-0.45, max(sh) * 1.22, f"dashed line: all places, {m['positive_rate']:.1%}", ha="left", fontsize=9.5, color=MUTED)
+    a2.set_ylim(0, max(sh) * 1.35); a2.set_ylabel("Share unsafe in the held-out regions")
+    a2.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0, decimals=0))
+    a2.yaxis.grid(True, color="#eeeeee"); a2.set_axisbelow(True); a2.tick_params(axis="x", colors=INK, labelsize=8.8)
+    a2.set_title("B. Unsafe share in each region-test round", fontsize=11.5, fontweight="bold", loc="left")
+    save(fig, "fig_class_balance.png")
 
 
 def main():
@@ -93,27 +292,33 @@ def main():
         ("Make 100 regions", "group nearby places\n(location is never a clue)"),
     ], "Getting the data ready", rows=2, filled=(2,))
 
-    # Figure 2: how the forest scores one place
-    fig, ax = plt.subplots(figsize=(10, 5.2)); ax.set_xlim(0, 10); ax.set_ylim(0, 5.7); ax.axis("off")
+    # Figure 2: how the forest scores one place (elbow connectors: one trunk line splits to every tree)
+    fig, ax = plt.subplots(figsize=(10, 5.4)); ax.set_xlim(0, 10); ax.set_ylim(0, 5.9); ax.axis("off")
     def box(x, y, w, h, text, on=False, size=10.5):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.1",
                                     fc=BLUE if on else "white", ec=BLUE, lw=2))
         ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size,
                 color="white" if on else INK, linespacing=1.35)
-    def arrow(a, b):
-        ax.annotate("", b, a, arrowprops=dict(arrowstyle="-|>", color=INK, lw=1.5))
-    box(2.5, 4.4, 5, 0.8, "One place: its 11 clues\n(rainfall, wet ground, river soils ...)")
+    box(2.5, 4.6, 5, 0.8, "One place: its 11 clues\n(rainfall, wet ground, river soils ...)")
     trees = [(0.2, "Tree 1"), (2.6, "Tree 2"), (5.4, "Tree 3"), (7.8, "Tree 100")]
     for x, t in trees:
         box(x, 2.75, 2.0, 0.95, f"{t}\nown random sample\nasks yes/no questions", size=9.5)
-        arrow((5, 4.4), (x + 1.0, 3.7)); arrow((x + 1.0, 2.75), (5, 2.05))
-    ax.text(4.95, 3.2, ". . .", ha="center", fontsize=16, color=MUTED)
+        elbow(ax, [(5, 4.6), (5, 4.15), (x + 1.0, 4.15), (x + 1.0, 3.7)] if abs(x + 1 - 5) > 0.05 else [(5, 4.6), (5, 3.7)])
+        elbow(ax, [(x + 1.0, 2.75), (x + 1.0, 2.4), (5, 2.4), (5, 2.05)], head=False)
+    elbow(ax, [(5, 2.4), (5, 2.05)])
+    ax.text(5.0, 3.2, ". . .", ha="center", fontsize=16, color=MUTED)
     box(2.5, 1.25, 5, 0.8, "Average of the 100 tree scores = risk score (0 to 1)", on=True)
     box(0.3, 0.05, 4.4, 0.8, f"Score at or above {cut:g}?\nPut the place on the 'test first' list", size=9.5)
     box(5.3, 0.05, 4.4, 0.8, "Calibration curve turns the score\ninto a chance (for example 0.50 → 24%)", size=9.5)
-    arrow((4, 1.25), (2.5, 0.85)); arrow((6, 1.25), (7.5, 0.85))
-    ax.text(0, 5.55, "How the Random Forest scores one place", fontsize=13, fontweight="bold")
+    elbow(ax, [(5, 1.25), (5, 1.05), (2.5, 1.05), (2.5, 0.85)]); elbow(ax, [(5, 1.25), (5, 1.05), (7.5, 1.05), (7.5, 0.85)])
+    ax.text(0, 5.75, "How the Random Forest scores one place", fontsize=13, fontweight="bold")
     save(fig, "fig02_forest.png")
+
+    architecture()
+    if r.get("example_tree"):
+        example_tree(r["example_tree"])
+    if r.get("class_balance"):
+        class_balance(r["class_balance"], m)
 
     # Figure 3: development workflow
     flow("fig03_workflow.png", [
