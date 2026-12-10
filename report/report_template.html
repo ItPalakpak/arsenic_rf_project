@@ -1,138 +1,132 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-surface="report"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arsenic Risk Map: Random Forest Experiment</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <script src="assets/js/boot.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..800;1,8..60,300..800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <link rel="stylesheet" href="assets/report.css">
 </head><body>
 <a class="skip" id="skip" href="#main">Skip to content</a>
+<div class="desk" aria-hidden="true"><i class="desk-glow"></i><svg class="desk-lines" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g class="dl-flow"><path d="M-100 21C-80 29 -20 57 20 70C60 84 100 99 140 102C180 105 220 92 260 90C300 89 340 95 380 93C420 91 460 81 500 79C540 77 580 77 620 80C660 84 700 102 740 98C780 95 820 71 860 58C900 46 940 29 980 23C1020 16 1060 20 1100 19C1140 17 1180 9 1220 14C1260 18 1300 37 1340 44C1380 51 1420 56 1460 54C1500 52 1540 32 1580 32C1620 33 1680 54 1700 58"/><path d="M-100 135C-80 143 -20 177 20 182C60 187 100 173 140 168C180 163 220 154 260 153C300 152 340 161 380 160C420 160 460 150 500 150C540 150 580 161 620 159C660 157 700 150 740 138C780 125 820 93 860 85C900 76 940 84 980 86C1020 88 1060 94 1100 98C1140 101 1180 102 1220 108C1260 113 1300 129 1340 130C1380 131 1420 115 1460 114C1500 113 1540 113 1580 122C1620 131 1680 161 1700 169"/><path d="M-100 248C-80 249 -20 257 20 252C60 247 100 222 140 218C180 214 220 225 260 227C300 230 340 233 380 232C420 230 460 221 500 217C540 213 580 217 620 208C660 198 700 171 740 161C780 151 820 143 860 146C900 149 940 173 980 179C1020 185 1060 181 1100 184C1140 186 1180 191 1220 194C1260 197 1300 200 1340 200C1380 199 1420 187 1460 194C1500 200 1540 227 1580 238C1620 250 1680 259 1700 263"/><path d="M-100 326C-80 321 -20 303 20 296C60 290 100 284 140 286C180 289 220 309 260 309C300 310 340 296 380 288C420 281 460 273 500 265C540 257 580 250 620 241C660 233 700 213 740 214C780 215 820 237 860 246C900 256 940 268 980 270C1020 272 1060 259 1100 259C1140 260 1180 270 1220 273C1260 277 1300 274 1340 278C1380 283 1420 291 1460 302C1500 312 1540 339 1580 341C1620 344 1680 321 1700 317"/><path d="M-100 378C-80 374 -20 355 20 354C60 353 100 370 140 373C180 375 220 377 260 369C300 361 340 335 380 325C420 315 460 314 500 310C540 305 580 296 620 296C660 295 700 300 740 309C780 318 820 344 860 349C900 354 940 341 980 339C1020 336 1060 332 1100 337C1140 341 1180 357 1220 363C1260 370 1300 369 1340 376C1380 383 1420 401 1460 405C1500 409 1540 407 1580 398C1620 389 1680 358 1700 350"/><path d="M-100 434C-80 433 -20 430 20 431C60 433 100 448 140 442C180 437 220 410 260 398C300 386 340 371 380 368C420 364 460 375 500 377C540 380 580 376 620 383C660 389 700 408 740 415C780 422 820 426 860 424C900 423 940 403 980 405C1020 407 1060 426 1100 435C1140 444 1180 456 1220 461C1260 467 1300 465 1340 467C1380 468 1420 477 1460 470C1500 463 1540 437 1580 426C1620 415 1680 407 1700 403"/><path d="M-100 501C-80 501 -20 506 20 502C60 498 100 490 140 478C180 466 220 437 260 432C300 426 340 440 380 446C420 452 460 463 500 468C540 474 580 474 620 479C660 485 700 499 740 501C780 502 820 487 860 487C900 487 940 489 980 498C1020 508 1060 536 1100 543C1140 550 1180 543 1220 541C1260 538 1300 535 1340 529C1380 523 1420 515 1460 505C1500 495 1540 472 1580 469C1620 465 1680 481 1700 484"/><path d="M-100 560C-80 558 -20 557 20 548C60 540 100 516 140 510C180 503 220 501 260 507C300 514 340 542 380 550C420 559 460 554 500 557C540 559 580 562 620 565C660 567 700 572 740 572C780 573 820 563 860 570C900 576 940 602 980 611C1020 620 1060 628 1100 624C1140 620 1180 598 1220 589C1260 581 1300 580 1340 573C1380 566 1420 553 1460 548C1500 543 1540 540 1580 543C1620 545 1680 558 1700 561"/><path d="M-100 606C-80 604 -20 596 20 591C60 586 100 573 140 578C180 582 220 608 260 619C300 630 340 641 380 643C420 645 460 630 500 630C540 631 580 642 620 646C660 650 700 650 740 654C780 659 820 665 860 673C900 681 940 702 980 700C1020 698 1060 675 1100 663C1140 651 1180 636 1220 630C1260 623 1300 629 1340 626C1380 623 1420 613 1460 612C1500 611 1540 622 1580 622C1620 622 1680 613 1700 611"/><path d="M-100 661C-80 661 -20 658 20 661C60 665 100 672 140 683C180 693 220 718 260 723C300 727 340 712 380 710C420 708 460 704 500 709C540 713 580 732 620 738C660 744 700 742 740 746C780 750 820 762 860 762C900 761 940 755 980 743C1020 731 1060 700 1100 692C1140 683 1180 692 1220 692C1260 692 1300 695 1340 694C1380 692 1420 684 1460 682C1500 681 1540 688 1580 684C1620 680 1680 662 1700 658"/><path d="M-100 745C-80 747 -20 751 20 758C60 765 100 782 140 789C180 795 220 798 260 796C300 794 340 775 380 777C420 779 460 800 500 809C540 817 580 828 620 830C660 832 700 825 740 822C780 819 820 822 860 813C900 804 940 778 980 768C1020 757 1060 749 1100 750C1140 750 1180 770 1220 771C1260 772 1300 760 1340 755C1380 751 1420 747 1460 745C1500 742 1540 743 1580 742C1620 740 1680 738 1700 737"/><path d="M-100 845C-80 846 -20 849 20 854C60 858 100 871 140 872C180 873 220 859 260 859C300 859 340 862 380 871C420 879 460 906 500 910C540 914 580 901 620 895C660 888 700 879 740 871C780 863 820 856 860 847C900 838 940 818 980 816C1020 814 1060 832 1100 835C1140 839 1180 843 1220 838C1260 833 1300 812 1340 808C1380 804 1420 811 1460 814C1500 816 1540 816 1580 823C1620 829 1680 847 1700 852"/><path d="M-100 931C-80 932 -20 933 20 935C60 937 100 943 140 944C180 945 220 937 260 942C300 947 340 970 380 975C420 981 460 984 500 976C540 969 580 941 620 930C660 920 700 919 740 914C780 908 820 899 860 896C900 893 940 892 980 895C1020 898 1060 915 1100 914C1140 912 1180 891 1220 885C1260 879 1300 872 1340 876C1380 880 1420 899 1460 908C1500 917 1540 919 1580 928C1620 937 1680 957 1700 963"/></g><g class="dl-topo"><path d="M1318 250C1320 256 1315 265 1310 271C1305 277 1296 284 1288 286C1280 288 1269 285 1260 285C1251 284 1243 285 1234 283C1225 282 1208 279 1204 274C1200 268 1208 257 1210 250C1212 243 1212 237 1216 231C1221 226 1227 221 1234 217C1241 212 1251 205 1260 205C1269 204 1282 209 1288 214C1294 219 1293 228 1298 234C1303 240 1316 244 1318 250Z"/><path d="M1384 250C1386 263 1371 281 1359 293C1348 304 1331 316 1315 320C1298 324 1279 317 1260 319C1241 321 1216 333 1198 329C1181 325 1160 308 1154 295C1148 282 1161 264 1163 250C1165 236 1161 223 1168 211C1175 199 1189 187 1204 178C1219 169 1242 153 1260 155C1278 157 1295 178 1309 187C1323 197 1333 203 1346 213C1359 224 1382 237 1384 250Z"/><path d="M1444 250C1443 271 1425 297 1407 313C1389 329 1361 340 1336 348C1312 356 1289 358 1260 363C1231 368 1183 388 1160 379C1136 370 1129 331 1120 310C1112 288 1110 270 1109 250C1109 230 1107 208 1117 189C1127 169 1145 145 1169 133C1193 121 1234 110 1260 115C1286 120 1302 152 1327 164C1352 176 1391 171 1410 186C1430 200 1444 229 1444 250Z"/><path d="M1494 250C1489 279 1475 311 1452 332C1429 353 1389 358 1357 374C1325 389 1298 418 1260 425C1222 432 1159 433 1131 416C1102 399 1105 350 1091 322C1077 294 1050 276 1046 250C1041 224 1049 193 1064 166C1078 139 1100 99 1132 86C1165 74 1223 86 1260 93C1297 100 1318 118 1355 129C1391 139 1456 136 1479 156C1503 176 1498 221 1494 250Z"/><path d="M1540 250C1532 286 1515 321 1489 348C1464 375 1423 386 1385 410C1346 434 1305 491 1260 494C1215 498 1152 460 1117 434C1082 408 1073 371 1050 340C1027 309 986 283 979 250C971 217 982 174 1003 140C1024 107 1061 60 1104 50C1147 39 1211 75 1260 78C1309 82 1351 65 1398 74C1444 82 1512 102 1536 132C1560 161 1548 214 1540 250Z"/><path d="M1589 250C1580 291 1548 326 1521 362C1495 398 1472 435 1428 466C1385 497 1313 551 1260 547C1207 543 1156 472 1110 442C1065 412 1021 398 988 366C956 334 922 292 914 250C905 208 907 148 937 112C966 76 1037 44 1091 33C1145 22 1200 51 1260 47C1320 43 1396 -3 1448 9C1500 20 1550 76 1573 116C1597 156 1597 209 1589 250Z"/><path d="M1636 250C1630 296 1589 332 1563 380C1538 427 1533 505 1483 536C1432 567 1325 579 1260 566C1195 554 1152 490 1095 461C1038 433 958 432 917 397C876 361 854 301 848 250C841 199 840 124 880 88C920 51 1025 48 1089 30C1152 12 1193 -5 1260 -18C1327 -30 1433 -65 1489 -44C1546 -24 1575 56 1600 105C1624 154 1642 204 1636 250Z"/><path d="M379 780C381 785 377 793 373 798C368 803 361 809 354 810C347 812 338 810 330 810C322 809 316 810 308 808C300 807 286 805 283 800C279 796 286 786 287 780C289 774 290 769 293 764C296 759 302 755 308 752C314 748 322 742 330 742C338 741 348 745 354 750C359 754 358 761 362 766C366 771 377 775 379 780Z"/><path d="M445 780C447 792 433 809 422 819C411 830 396 841 381 845C365 849 348 843 330 844C312 845 289 857 273 853C256 850 237 834 232 822C227 810 238 793 240 780C242 767 238 755 244 743C251 732 264 722 278 713C292 705 314 691 330 692C346 693 362 713 375 722C389 731 398 736 410 746C421 756 443 768 445 780Z"/><path d="M505 780C505 800 487 824 470 840C453 855 426 865 403 873C379 881 358 883 330 888C302 893 257 911 235 902C212 894 205 857 197 837C189 817 187 799 186 780C186 761 185 740 194 722C204 703 221 681 243 669C266 657 305 647 330 652C355 657 370 687 394 698C418 709 454 705 473 719C491 733 506 760 505 780Z"/><path d="M555 780C551 808 537 839 515 859C493 879 454 884 423 899C392 914 366 942 330 949C294 956 232 957 205 940C178 924 181 876 167 850C154 823 128 805 123 780C119 755 127 725 141 699C155 673 176 634 207 622C239 611 294 622 330 629C366 636 386 653 421 663C456 673 519 670 541 690C564 709 560 752 555 780Z"/><path d="M602 780C595 815 578 849 553 875C528 901 488 912 451 935C414 959 373 1014 330 1017C287 1021 225 984 191 959C157 934 148 897 126 867C104 838 64 812 57 780C49 748 60 706 81 673C101 641 137 595 178 585C220 575 282 610 330 613C378 617 419 600 464 609C508 617 575 637 598 665C621 694 610 745 602 780Z"/><path d="M651 780C643 820 611 854 585 889C559 924 537 961 494 991C452 1021 382 1074 330 1070C278 1066 228 997 184 967C140 938 97 925 65 893C33 862 1 821 -8 780C-16 739 -14 680 15 645C43 610 112 579 165 568C217 558 272 586 330 582C388 578 463 533 513 545C564 556 613 610 636 649C658 689 659 740 651 780Z"/></g></svg></div>
+<svg class="defs" aria-hidden="true" focusable="false"><defs>
+<pattern id="hx" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><rect width="2.4" height="7" fill="#fff" fill-opacity=".6"/></pattern>
+<pattern id="hxg" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect width="1" height="3" fill="#fff" fill-opacity=".6"/></pattern>
+</defs></svg>
 <div class="cap"></div>
-<div class="shell">
-<nav class="side" id="side" aria-label="Pages">
-<a class="brand" href="#/report">Arsenic <em>risk</em> map</a>
-<p class="gh">Report</p>
-<label class="sall"><input type="checkbox" id="rall"> Show all on one page</label>
-<a href="#/report/overview" data-r="report/overview">Overview</a><a href="#/report/purpose" data-r="report/purpose">Purpose</a><a href="#/report/data" data-r="report/data">Data</a><a href="#/report/method" data-r="report/method">Method</a><a href="#/report/results" data-r="report/results">Results</a><a href="#/report/limits" data-r="report/limits">Limitations</a><a href="#/report/card" data-r="report/card">Model card</a><a href="#/report/glossary" data-r="report/glossary">Glossary</a><a href="#/report/people" data-r="report/people">People</a>
-<p class="gh">Lab</p>
-<a href="#/whatif" data-r="whatif">What if?</a><a href="#/history" data-r="history">Run history</a><a href="#/run" data-r="run">Run experiment</a>
-</nav>
-<div class="scrim" id="scrim" hidden></div>
-<div class="frame">
-<div class="topbar"><div class="strip"><div class="mcell"><button class="toggle" id="menu" type="button" aria-controls="side" aria-expanded="false">Menu</button></div><div class="scell"><span class="k">Sheet</span><span class="v" id="sn">01</span></div><div><span class="k">Section</span><span class="v" id="sec">Overview</span></div><div class="tcell"><button class="toggle" id="th" type="button" aria-expanded="false" aria-controls="tpanel">Theme</button>
-<div class="tpanel" id="tpanel" role="dialog" aria-label="Theme and mode" hidden>
+<header class="topbar">
+<div class="tb">
+<div class="mcell"><button class="toggle ibtn" id="menu" type="button" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span class="tlbl">Contents</span></button></div>
+<a class="brand" href="#/report"><span class="mark" aria-hidden="true"></span><span class="bt">Arsenic <em>risk</em> map</span></a>
+<nav class="seg" id="seg" aria-label="Report or Lab"><a href="#/report" data-s="report">Report</a><a href="#/whatif" data-s="lab">Lab</a><span class="seg-ind" aria-hidden="true"></span></nav>
+<div class="crumb"><span class="sr">Section </span><span class="sr" id="sn">01</span><span id="sec">Overview</span></div>
+<div class="tcell"><button class="toggle ibtn" id="th" type="button" aria-expanded="false" aria-controls="tpanel"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg><span class="tlbl">Theme</span></button>
+<div class="tpanel" id="tpanel" role="dialog" aria-label="Light or dark mode" hidden>
 <p class="k">Mode</p>
 <div class="tmode" role="radiogroup" aria-label="Mode"><button type="button" role="radio" data-mode="auto">Auto</button><button type="button" role="radio" data-mode="light">Light</button><button type="button" role="radio" data-mode="dark">Dark</button></div>
-<p class="k">Theme</p>
-<div class="tpal" role="radiogroup" aria-label="Color theme">
-<button class="tp" type="button" role="radio" data-palette="paper"><span class="pv"><i style="--p:#eee6d8;--i:#201b17;--a:#1547c5"></i><i style="--p:#1a1612;--i:#eee6d8;--a:#5f8aff"></i></span><b>Paper</b></button>
-<button class="tp" type="button" role="radio" data-palette="blueprint"><span class="pv"><i style="--p:#e7eef6;--i:#10243f;--a:#b13a07"></i><i style="--p:#0e2a4c;--i:#dcebff;--a:#ffb43b"></i></span><b>Blueprint</b></button>
-<button class="tp" type="button" role="radio" data-palette="moss"><span class="pv"><i style="--p:#e5e9d6;--i:#1c2418;--a:#a63d0c"></i><i style="--p:#131a11;--i:#e4ebd4;--a:#a3e05f"></i></span><b>Moss</b></button>
-<button class="tp" type="button" role="radio" data-palette="rosewood"><span class="pv"><i style="--p:#f0e1dc;--i:#2b1719;--a:#b0123f"></i><i style="--p:#1d1315;--i:#f4e0e1;--a:#ff7d9b"></i></span><b>Rosewood</b></button>
-<button class="tp" type="button" role="radio" data-palette="graphite"><span class="pv"><i style="--p:#e4e6e8;--i:#16191c;--a:#086a54"></i><i style="--p:#121416;--i:#e6e8ea;--a:#3ddc97"></i></span><b>Graphite</b></button>
-<button class="tp" type="button" role="radio" data-palette="iris"><span class="pv"><i style="--p:#e9e5f3;--i:#1f1a36;--a:#6a2fd0"></i><i style="--p:#17142a;--i:#ebe7fa;--a:#b08cff"></i></span><b>Iris</b></button>
-<button class="tp" type="button" role="radio" data-palette="ocean"><span class="pv"><i style="--p:#dcebe9;--i:#0d2b2e;--a:#b3301f"></i><i style="--p:#0b2326;--i:#d8efec;--a:#ff8a73"></i></span><b>Ocean</b></button>
-<button class="tp" type="button" role="radio" data-palette="citrus"><span class="pv"><i style="--p:#f1ecc8;--i:#262412;--a:#276a0e"></i><i style="--p:#1b1a0d;--i:#f3efcf;--a:#f2d12e"></i></span><b>Citrus</b></button>
-</div><p class="small tnote">Saved in this browser only.</p></div></div></div>
-<div class="status" id="status" data-s="checking"><span class="sr" id="slive" role="status"></span><span class="sdot" aria-hidden="true"></span><span class="sstate" id="sstate">Checking…</span><span class="srun" id="srun"></span><span class="sact" id="sact"></span></div></div>
+<p class="small tnote">Auto follows your device. Saved in this browser only.</p></div></div>
+</div>
+<div class="tb-sub"><div class="tb-in">
+<nav class="labtabs" id="labtabs" aria-label="Lab"><a href="#/whatif" data-r="whatif">What if?</a><a href="#/history" data-r="history">Run history</a><a href="#/run" data-r="run">Run experiment</a></nav>
+<div class="status" id="status" data-s="checking"><span class="sr" id="slive" role="status"></span><span class="sdot" aria-hidden="true"></span><span class="sstate" id="sstate">Checking…</span><span class="srun" id="srun"></span><span class="sact" id="sact"></span></div>
+</div></div>
+</header>
 <div class="arch off" id="arch"></div>
+<div class="shell">
+<nav class="side" id="side" aria-label="Report contents">
+<p class="side-h">Contents</p>
+<a href="#/report/overview" data-r="report/overview">Overview</a><a href="#/report/purpose" data-r="report/purpose">Purpose</a><a href="#/report/data" data-r="report/data">Data</a><a href="#/report/method" data-r="report/method">Method</a><a href="#/report/results" data-r="report/results">Results</a><a href="#/report/limits" data-r="report/limits">Limitations</a><a href="#/report/card" data-r="report/card">Model card</a><a href="#/report/glossary" data-r="report/glossary">Glossary</a><a href="#/report/people" data-r="report/people">People</a>
+<label class="sall"><input type="checkbox" id="rall"> Show all on one page</label>
+<p class="side-lab small">Try the model yourself in the <a href="#/whatif">Lab</a>.</p>
+</nav>
+<div class="scrim" id="scrim" hidden></div>
 <main id="main">
 
 <section class="sheet" data-n="01" data-name="Overview" data-view="report" id="overview">
-<p class="label">Experiment · Random forest · Groundwater arsenic</p>
-<h1>Where to <em>test</em><br>for arsenic</h1>
-<p class="lede">Some groundwater naturally contains arsenic, which is harmful to drink over many years. Testing everywhere is expensive, so we trained a computer model to guess which places are most likely to be unsafe, so they can be tested first.</p>
-<div class="box" style="max-width:780px;margin:26px auto 0"><h3>In plain words</h3>
+<div class="hero">
+<p class="label">Where to test for arsenic first · a random forest experiment</p>
+<h1 id="ovtitle">Tested on unseen regions, the model scores <em>0.728</em>, not 0.855</h1>
+<p class="lede">Some groundwater naturally contains arsenic, which is harmful to drink over many years. Testing everywhere is expensive, so we trained a computer model to guess which places are most likely to be unsafe, so they can be tested first. Checked on regions it had never seen, it ranks places well, but less well than an easy random test suggests.</p>
+</div>
+<figure class="fig" id="fig-dumb"><div class="dleg" aria-hidden="true"><span><i class="dd r"></i>Easy test: random split</span><span><i class="dd u"></i>Fair test: unseen regions</span></div><div class="dumb" id="dumb" role="img" aria-label="Random split against unseen regions for four scores"></div>
+<figcaption>The same model scored two ways, for four scores (0 to 1, higher is better). The gap on each line is how much a random split overstates skill in places the model has not seen.</figcaption></figure>
+<figure class="fig figmap"><div id="mapslot-ov"><div id="mapbox">
+<p class="small" id="mapcap"></p>
+<div class="mapbar"><div class="leg seg-s off" id="mapbase" role="group" aria-label="Map background"></div>
+<div class="leg seg-s" id="views" role="group" aria-label="Map zoom"></div>
+<div class="leg seg-s off" id="mapmode" role="group" aria-label="What the map shows"></div></div>
+<div class="well"><svg id="map" viewBox="0 0 720 360" role="img" aria-label="World grid map of the share of arsenic samples above 10 micrograms per liter"></svg>
+<div id="lmap" hidden role="region" aria-label="Real-world map with the same grid squares; drag to move, scroll to zoom"></div></div>
+<p class="small" id="wimap" aria-live="polite"></p>
+<div class="leg mleg" id="mapleg"></div></div></div>
+<figcaption>Share of measured locations over the <span data-m="threshold">10</span> µg/L limit in each grid square. Hatched squares have half or more over the limit. The buttons above the map switch the background, jump to a region, or show where the model goes wrong.</figcaption></figure>
+<div class="cards">
+<div class="card stat"><div class="n" data-stat="rows">56,101</div><div class="t">locations with complete data (areas, not single wells)</div></div>
+<div class="card stat"><div class="n" data-stat="share">19.1%</div><div class="t">of locations are over the <span data-m="threshold">10</span> µg/L limit</div></div>
+<div class="card stat"><div class="n" data-stat="n_features">11</div><div class="t">clues per location (climate, soil, terrain)</div></div>
+<div class="card stat key"><div class="n" data-stat="spatial_auc">0.728</div><div class="t">ranking skill on new regions (0.5 = coin flip, 1 = perfect)</div></div>
+</div>
+<div class="box plainbox"><h3>In plain words</h3>
 <p><b>The problem.</b> Safe drinking water should have less than 10 micrograms of arsenic per litre (the World Health Organization guideline). Most places have never been tested.</p>
 <p><b>What we did.</b> We gave the model <span data-m="rows">56,000</span> measured locations plus facts about each one (rainfall, soil, terrain). It learned which combinations tend to go with high arsenic, then we checked it on regions it had never seen.</p>
 <p id="sum"></p>
 <p class="small">New to the terms? See the <a href="#/report/glossary">Glossary</a>.</p></div>
-<div class="cards">
-<div class="card stat"><div class="n">56,175</div><div class="t">locations with complete data (areas, not single wells)</div></div>
-<div class="card stat"><div class="n">19.1%</div><div class="t">of locations are over the <span data-m="threshold">10</span> µg/L limit</div></div>
-<div class="card stat"><div class="n">11</div><div class="t">clues per location (climate, soil, terrain)</div></div>
-<div class="card stat"><div class="n">0.716</div><div class="t">ranking skill on new regions (0.5 = coin flip, 1 = perfect)</div></div>
-</div>
-<p class="small runlink">To re-run the experiment with your own settings, open <a href="#/run">Lab · Run experiment</a>.</p></section>
-
-<section class="sheet" data-n="L3" data-name="Run experiment" data-view="run" id="lab-run">
-<p class="label">Lab · Train the model again</p><h2>Run experiment</h2>
-<!--RUN--><div class="box"><span class="k">Re-run the experiment</span>
-<div class="runbox"><button class="btn" id="run" type="button" disabled>Run experiment</button><span class="small" id="runst">Checking for the local server…</span></div>
-<details class="rset off" id="rset" open><summary>Run settings</summary>
-<div class="rgrid"><label><span class="k">Trees</span><input class="sel" id="rstrees" type="number" step="1"></label>
-<label><span class="k">Regions</span><input class="sel" id="rsblocks" type="number" step="1"></label>
-<label><span class="k">Threshold <span class="unit">(µg/L)</span></span><input class="sel" id="rsthr" type="number" step="any"></label></div>
-<p class="small" id="rshint"></p>
-<div class="rfh"><span class="k">Clues: <span id="rsn">0</span> chosen</span><button class="btn" type="button" id="rsdef">Default 11</button><button class="btn" type="button" id="rsall">All</button></div>
-<div class="rfeat" id="rsfeats"></div>
-<p class="small">The threshold decides what counts as "unsafe", so scores are only comparable between runs with the same threshold. Saved predictions made with other clues load the missing clues at typical values.</p>
-</details>
-<pre class="fx" id="runlog" aria-live="polite"></pre></div><!--/RUN--></section>
+<p class="small runlink">To try your own values or re-run the experiment, open the <a href="#/whatif">Lab</a>.</p></section>
 
 <section class="sheet" data-n="02" data-name="Purpose" data-view="report" id="purpose">
 <p class="label">Why this experiment</p><h2>Purpose</h2>
-<div class="two"><div>
 <p>Arsenic dissolved in drinking water is a health risk. Many private wells are not regulated, and testing every source is expensive. The practical question is therefore <b>which places to test first</b>.</p>
-<p>This experiment trains a random forest on measured arsenic data and climate, soil and terrain layers, then asks how well it ranks places it has never seen.</p></div>
+<p>This experiment trains a random forest on measured arsenic data and climate, soil and terrain layers, then asks how well it ranks places it has never seen.</p>
 <div class="box"><h3>Research questions</h3>
-<p>1. Can a random forest rank arsenic risk from environmental layers alone?</p>
-<p>2. How much does a random train/test split overstate accuracy compared with a spatial split?</p>
-<p>3. Which predictors matter most?</p></div></div></section>
+<ol class="rq"><li>Can a random forest rank arsenic risk from environmental layers alone?</li>
+<li>How much does a random train/test split overstate accuracy compared with a spatial split?</li>
+<li>Which predictors matter most?</li></ol></div></section>
 
 <section class="sheet" data-n="03" data-name="Data" data-view="report" id="data">
 <p class="label">Source and shape</p><h2>Data set</h2>
-<div class="two"><div>
 <p>Podgorski, J., &amp; Berg, M. (2020). <i>Data for: Global threat of arsenic in groundwater</i> (v1.0). Eawag. <a href="https://doi.org/10.25678/0001ZT">doi.org/10.25678/0001ZT</a>. Paper: <i>Science</i> 368(6493), 845–850.</p>
 <p class="small">The repository lists no license. Used here for private, educational purposes only.</p>
-<p>Each row is a small area of the world with a measured arsenic level (µg/L) and facts about its climate, water, soil and rock. No two rows share a location, so each row looks like an average over a grid cell, not a single well. Missing values (coded −9999) were removed. There are no Philippine locations in this data.</p></div>
-<div class="box"><h3>How much arsenic was measured <span class="unit">(µg/L)</span></h3><p class="small">Dark bars: under the <span data-m="threshold">10</span> µg/L limit. Highlighted bars: over it. Numbers are locations.</p><div class="bars" id="hist"></div></div></div>
-<h3 style="margin-top:28px">Where is arsenic over the limit?</h3>
-<div id="mapslot-data"><div id="mapbox">
-<p class="small" id="mapcap"></p>
-<div class="leg off" id="mapbase" role="group" aria-label="Map background"></div>
-<div class="leg" id="views" role="group" aria-label="Map zoom"></div>
-<div class="leg off" id="mapmode" role="group" aria-label="What the map shows"></div>
-<svg id="map" viewBox="0 0 720 360" role="img" aria-label="World grid map of the share of arsenic samples above 10 micrograms per liter"></svg>
-<div id="lmap" hidden role="region" aria-label="Real-world map with the same grid squares; drag to move, scroll to zoom"></div>
-<p class="small" id="wimap" aria-live="polite"></p>
-<div class="leg" id="mapleg" style="margin-top:10px"></div></div></div>
-<h3 style="margin-top:34px">Highest-risk areas</h3>
+<p>Each row is a small area of the world with a measured arsenic level (µg/L) and facts about its climate, water, soil and rock. No two rows share a location, so each row looks like an average over a grid cell, not a single well. Missing values (coded −9999) were removed. There are no Philippine locations in this data.</p>
+<figure class="fig box"><h3>How much arsenic was measured <span class="unit">(µg/L)</span></h3><div class="bars" id="hist"></div>
+<figcaption>Number of locations in each arsenic band. Plain bars are under the <span data-m="threshold">10</span> µg/L limit; hatched bars are over it.</figcaption></figure>
+<h3 class="rh">Where is arsenic over the limit?</h3>
+<p class="small mapref" id="mapref" hidden>The map is shown near the top of the Overview.</p>
+<div id="mapslot-data"></div>
+<h3 class="rh">Highest-risk areas</h3>
 <p class="small" id="hotcap"></p>
-<div id="hot" role="list"></div>
-<div id="cwrap"><h3 style="margin-top:34px">By country</h3>
-<p class="small" id="ccap"></p><div class="tbl" id="ctbl"></div></div>
-<div id="phwrap"><h3 style="margin-top:34px">Philippine comparison</h3>
+<figure class="fig"><div id="hot" role="list"></div><figcaption>Named areas ranked by the share of their measurements over the limit. Hatched bars: half or more over.</figcaption></figure>
+<div id="cwrap"><h3 class="rh">By country</h3>
+<p class="small" id="ccap"></p><figure class="fig tfig"><figcaption>Measured arsenic and groundwater use by country.</figcaption><div class="tbl" id="ctbl"></div></figure></div>
+<div id="phwrap"><h3 class="rh">Philippine comparison</h3>
 <p class="small" id="phcap"></p><div class="two" id="ph"></div><div class="box" id="phnote" style="margin-top:16px"></div></div>
 </section>
 
 <section class="sheet" data-n="04" data-name="Method" data-view="report" id="method">
 <p class="label">How it works, step by step</p><h2>Method</h2>
 <p>The model learns from places where arsenic was measured, then gives every place a risk score from 0 to 1: higher means test sooner. The score ranks places; it is not a percent chance. This run: <b id="cfg">100 trees, 100 regions</b>. Each step below shows the formula, then what it means in plain words.</p>
-<h3 style="margin-top:26px">The pipeline at a glance</h3>
+<h3 class="rh">The pipeline at a glance</h3>
 <p class="small">Every step of the model, from the data file to the ranked testing list. The dashed notes explain the details.</p>
 <!--DL--><div class="leg" id="dlbar"><button class="toggle" id="dlsvg" type="button">Download SVG</button><button class="toggle" id="dlpng" type="button">Download PNG</button><span class="small">SVG stays sharp at any size. PNG drops straight into Word or Google Docs.</span></div><!--/DL-->
-<div class="fc"><!--FLOWCHART--><!--/FLOWCHART--></div>
-<h3>1 · Safe or unsafe?</h3><pre class="fx">y = <b>1</b> if As &gt; <span data-m="threshold">10</span> µg/L else <b>0</b></pre>
+<figure class="fig"><div class="fc"><!--FLOWCHART--><!--/FLOWCHART--></div><figcaption>The pipeline, from the data file to the ranked testing list.</figcaption></figure>
+<h3 class="step">Step 1 · Safe or unsafe?</h3><pre class="fx">y = <b>1</b> if As &gt; <span data-m="threshold">10</span> µg/L else <b>0</b></pre>
 <p class="pw"><b>In plain words:</b> y is the answer we want to predict. 1 means unsafe (over the limit), 0 means safe. As is the chemical symbol for arsenic.</p>
-<h3>2 · How one tree decides</h3><pre class="fx">G = 1 − Σₖ pₖ²
+<h3 class="step">Step 2 · How one tree decides</h3><pre class="fx">G = 1 − Σₖ pₖ²
 ΔG = G(parent) − (n_L / n)·G(left) − (n_R / n)·G(right)</pre>
 <p class="pw"><b>In plain words:</b> A decision tree asks yes/no questions about a place, such as "is the ground very wet?". G (Gini impurity) measures how mixed safe and unsafe places are in a group: 0 means all one kind. Σ means "add up", and pₖ is the share of each kind. A good question splits a mixed group into cleaner groups; ΔG is how much cleaner. n is the number of places in a group, n_L and n_R the numbers in the left and right groups.</p>
-<div class="box" id="treebox" style="margin-bottom:26px"><h3>One real tree from this data</h3><p class="small">A single decision tree, 3 questions deep, fitted on all places. Start at the top and follow a place down: “yes” goes left, “no” goes right. Each box shows how many places reach it and how many of them are unsafe; filled boxes hold 30% or more unsafe places. The forest grows <span data-m="trees">100</span> much deeper trees like this, each on its own random sample, and averages them (step 3).</p><div class="fc tree" id="tree"></div><p class="small" id="treenote"></p></div>
-<h3>3 · Many trees vote</h3><pre class="fx">P̂(y=1 | x) = (1 / T) · Σₜ pₜ(x)        T = number of trees</pre>
+<div class="box" id="treebox"><h3>One real tree from this data</h3><p class="small">A single decision tree, 3 questions deep, fitted on all places. Start at the top and follow a place down: “yes” goes left, “no” goes right. Each box shows how many places reach it and how many of them are unsafe; filled boxes hold 30% or more unsafe places. The forest grows <span data-m="trees">100</span> much deeper trees like this, each on its own random sample, and averages them (step 3).</p><figure class="fig"><div class="fc tree" id="tree"></div><figcaption>One decision tree, three questions deep, fitted on all places.</figcaption></figure><p class="small" id="treenote"></p></div>
+<h3 class="step">Step 3 · Many trees vote</h3><pre class="fx">P̂(y=1 | x) = (1 / T) · Σₜ pₜ(x)        T = number of trees</pre>
 <p class="pw"><b>In plain words:</b> Each tree makes its own guess and the forest averages them. T is the number of trees, pₜ(x) is tree t's guess for place x, and P̂ (the hat means "estimated") is the final risk score. Because of the weights in step 4 it ranks places but is not a percent chance. Averaging many trees makes the answer steadier than any single tree.</p>
-<h3>4 · Balancing the two groups</h3><pre class="fx">w_c = n / (2 · n_c)        c ∈ {0, 1}</pre>
+<h3 class="step">Step 4 · Balancing the two groups</h3><pre class="fx">w_c = n / (2 · n_c)        c ∈ {0, 1}</pre>
 <p class="pw"><b>In plain words:</b> Only about <span data-m="pct">19</span>% of places are unsafe, so a lazy model could ignore them. Weights make each unsafe place count more. n is all places, n_c is the places in group c, and ∈ means "is one of".</p>
-<div class="box" id="cbbox" style="margin-bottom:26px"><h3>Class distribution</h3><p class="small">How many places fall in each class. With about 4 safe places for every unsafe one, plain accuracy misleads: calling every place safe would already be right <span id="cbsafe">81%</span> of the time while finding no unsafe place.</p><div class="bars" id="cbar"></div><h3 style="margin-top:18px">Unsafe share in each fair-test round</h3><p class="small">Whole regions are held out, so the unsafe share changes from round to round. The last bar is the share across all places. The model must rank well whatever the mix in a region.</p><div class="bars" id="cbrounds"></div><p class="small" id="cbnote" style="margin-top:14px"></p></div>
-<h3>5 · A fair test: new regions</h3><pre class="fx">(x, y, z) = R · (cos φ cos λ, cos φ sin λ, sin φ)      R = 6371 km
+<div class="box" id="cbbox"><h3>Class distribution</h3><p class="small">How many places fall in each class. With about 4 safe places for every unsafe one, plain accuracy misleads: calling every place safe would already be right <span id="cbsafe">81%</span> of the time while finding no unsafe place.</p><figure class="fig"><div class="bars" id="cbar"></div><figcaption>Safe and unsafe places in the whole data set.</figcaption></figure><h3 class="rh">Unsafe share in each fair-test round</h3><p class="small">Whole regions are held out, so the unsafe share changes from round to round. The last bar is the share across all places. The model must rank well whatever the mix in a region.</p><figure class="fig"><div class="bars" id="cbrounds"></div><figcaption>Share of unsafe places in each held-out round, and across all places.</figcaption></figure><p class="small" id="cbnote"></p></div>
+<h3 class="step">Step 5 · A fair test: new regions</h3><pre class="fx">(x, y, z) = R · (cos φ cos λ, cos φ sin λ, sin φ)      R = 6371 km
 regions = KMeans(x, y, z; K = <span data-m="blocks">100</span>, layout s = 0 … <span data-m="repeats">5</span>−1)
 rounds  = GroupKFold(<span data-m="folds">5</span>) on regions   (whole regions held out)</pre>
 <p class="pw"><b>In plain words:</b> Each place is put on a globe: φ is its latitude, λ its longitude, R the Earth's radius. On a globe, distances are right at every latitude and across the date line. K-means then groups places into <span data-m="blocks">100</span> regions. We repeat this with <span data-m="repeats">5</span> different region layouts and report the average and the spread, so one lucky layout cannot flatter the score. In each of <span data-m="folds">5</span> rounds, whole regions are hidden from the model and used only as the exam. This copies the real task: predicting for a region you have not measured. A random split would put close neighbours on both sides and flatter the model.</p>
-<h3>6 · Scoring</h3><pre class="fx">ROC-AUC  = P( score(unsafe) &gt; score(safe) )
+<h3 class="step">Step 6 · Scoring</h3><pre class="fx">ROC-AUC  = P( score(unsafe) &gt; score(safe) )
 Precision@k = TP_k / k          Recall@k = TP_k / P
 PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p class="pw"><b>In plain words:</b> ROC-AUC is the chance that, for one unsafe and one safe place picked at random, the model gives the unsafe one the higher risk score. k is the top 10% or 20% of places the model ranks riskiest. TP_k is the truly unsafe places among them, and P is all unsafe places. Precision@k asks "of the places I would test, how many were truly unsafe?". Recall@k asks "of all unsafe places, how many did I find?". PR-AUC averages precision across all cut-offs, and Rₙ and Pₙ are recall and precision at each one.</p>
@@ -140,81 +134,46 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 
 <section class="sheet" data-n="05" data-name="Results" data-view="report" id="results">
 <p class="label">How well did it work?</p><h2>Results</h2>
-<div class="leg"><span><i style="background:var(--ink)"></i>Easy test: random split (flattering)</span><span><i style="background:var(--accent)"></i>Fair test: unseen regions (realistic)</span></div>
-<div class="bars dual" id="met"></div>
-<div class="box" style="margin-top:20px"><h3>What this means in plain words</h3><div id="plain"></div></div>
-<h3 class="rh">Against simpler models</h3><p class="small">Every model below was tested on the same unseen regions (layout 0). The gap to random picking shows what the clues add; the gaps between models show what the method adds.</p><div class="tbl tbase" id="base"></div>
+<figure class="fig"><div class="leg"><span><i class="lg-b"></i>Easy test: random split (flattering)</span><span><i class="lg-a"></i>Fair test: unseen regions (realistic)</span></div>
+<div class="bars dual" id="met"></div><figcaption>The four scores on the easy test (upper bar of each pair) and the fair test (lower bar).</figcaption></figure>
+<div class="box"><h3>What this means in plain words</h3><div id="plain"></div></div>
+<h3 class="rh">Against simpler models</h3><p class="small">Every model below was tested on the same unseen regions (layout 0). The gap to random picking shows what the clues add; the gaps between models show what the method adds.</p><figure class="fig tfig"><figcaption>Scores of the random forest and simpler models on unseen regions.</figcaption><div class="tbl tbase" id="base"></div></figure>
 <div class="box rbox"><h3>How many unsafe places would a budget find?</h3>
 <label class="k" for="bud">Share of places you can test: <b id="budpct">10%</b></label><input class="budr" id="bud" type="range" min="0" max="100" step="5" value="10">
-<div class="bars" id="budbars"></div><p class="small" id="budtxt" aria-live="polite"></p></div>
+<figure class="fig"><div class="bars" id="budbars"></div><figcaption>Unsafe places found when testing the chosen share, following the model or picking at random.</figcaption></figure><p class="small" id="budtxt" aria-live="polite"></p></div>
 <div class="box rbox" id="calbox"><h3>From score to chance</h3>
 <p class="small">The raw score ranks places but is not a chance. A calibration curve, fitted on regions the model never saw, turns it into one. Each row is a tenth of all places, from lowest to highest score: the chance we would say, and the share that really was unsafe. Close bars mean honest chances.</p>
-<div class="leg"><span><i class="lg-b"></i>Chance we would say</span><span><i class="lg-a"></i>Share really unsafe</span></div>
-<div class="bars dual" id="cal"></div><p class="small" id="calnote"></p></div>
+<figure class="fig"><div class="leg"><span><i class="lg-b"></i>Chance we would say</span><span><i class="lg-a"></i>Share really unsafe</span></div>
+<div class="bars dual" id="cal"></div><figcaption>Calibration by tenth of all places, from lowest to highest score.</figcaption></figure><p class="small" id="calnote"></p></div>
 <p class="small rh" id="errnote"></p>
 <p class="small" id="pubnote"></p>
-<h3 class="rh">Which clues mattered most?</h3><p class="small">A longer bar means the model leaned on that clue more. This shows what the model used, not what causes arsenic.</p><div class="bars" id="imp"></div>
-<h3 class="rh">Check: shuffle one clue on unseen regions</h3><p class="small">How much ranking skill (ROC-AUC) falls when one clue is shuffled on the test regions. Fairer than the chart above, which favours clues with many different values. Near 0 means the other clues cover for it.</p><div class="bars" id="perm"></div>
-</section>
-
-<section class="sheet" data-n="L1" data-name="What if?" data-view="whatif" id="whatif">
-<p class="label">Try your own values</p><h2>What if?</h2>
-<p class="small" id="wicap">Checking for the local server…</p>
-<div class="wislot" id="mapslot-wi"><p class="small" id="wimaphint" hidden>Click a square on the map to load that area's typical values into the sliders.</p></div>
-<div class="wipick off" id="wipick"><label class="k" for="wiarea">Or pick an area from the list (works with the keyboard)</label><select class="sel" id="wiarea"></select></div>
-<div class="wi off" id="wi">
-<div class="box wiout"><span class="k">Live score (0 to 1) · final model</span><div class="win" id="wiscore">–</div>
-<div class="witrack"><div class="fill" id="wifill"></div><div class="wicut" id="wicut"></div></div>
-<p class="small" id="wiread" aria-live="polite"></p>
-<p class="small" id="wichance" aria-live="polite"></p>
-<p class="small wioof" id="wioof" aria-live="polite"></p>
-<button class="btn" id="wireset" type="button">Reset to typical</button>
-<div class="wisave"><label class="k" for="winote">Note (optional)</label><input class="sel" id="winote" maxlength="300" placeholder="e.g. California, wetter soil">
-<button class="btn" id="wisave" type="button">Save this prediction</button><span class="small" id="wisaved" aria-live="polite"></span></div></div>
-<div><div class="wisl" id="wisl"></div><p class="small" id="wiwarn" aria-live="polite"></p></div>
-</div>
-<div class="off" id="wilist"><h3>Saved predictions</h3><p class="small" id="wilcap"></p><div class="tbl" id="wiltbl"></div>
-<p class="wicsv"><a class="btn off" id="wicsv" href="/predictions.csv" download>Download CSV</a></p></div>
-<div class="box"><h3>How to read this</h3>
-<p><b>A score, not a chance.</b> Unsafe places got extra weight in training, which shifts every score. Compare the score with the red cutoff line, not with 50%.</p>
-<p><b>Known places: use the tested score.</b> The live score comes from the final model, which trained on every square on the map, so for a real square it is close to a lookup. The tested score comes from models that never saw that square's region.</p>
-<p><b>Clues, not causes.</b> Moving a slider shows how this model reacts, not what would happen to real groundwater.</p>
-<p><b>Areas, not wells.</b> Each slider set describes an area like those in the data, not one well. Click a square on the map to start from a real area.</p></div>
-</section>
-
-<section class="sheet" data-n="L2" data-name="History" data-view="history" id="history">
-<p class="label">Saved runs</p><h2>Run history</h2>
-<p class="small" id="hcap">Checking for the local server…</p>
-<div class="hpick off" id="hpick"><label><span class="k">Run A</span><select class="sel" id="ha"></select></label><label><span class="k">Run B</span><select class="sel" id="hb"></select></label><a class="btn" id="hoa" href="/">Open run A</a><a class="btn" id="hob" href="/">Open run B</a></div>
-<div class="hnote off" id="hnotebox"><label class="k" for="hnote">Note for run B (what you changed or why)</label><input class="sel" id="hnote" maxlength="300" placeholder="e.g. leaf 30, same clues">
-<button class="btn" id="hsave" type="button">Save note</button><span class="small" id="hsaved" aria-live="polite"></span></div>
-<div class="tbl off" id="hwrap"></div>
-<div class="hexp off" id="hexp"><span class="k">Export</span><a class="btn" href="/runs.csv" download>All runs (CSV)</a><a class="btn" href="/runs.json" download>All runs (JSON)</a><button class="btn" id="hcmp" type="button">This comparison (CSV)</button><span class="small">CSV opens in Excel or Google Sheets: one row per run with its settings, scores and clue importance.</span></div>
+<h3 class="rh">Which clues mattered most?</h3><p class="small">A longer bar means the model leaned on that clue more. This shows what the model used, not what causes arsenic.</p><figure class="fig"><div class="bars" id="imp"></div><figcaption>Importance of each clue in the final forest (impurity decrease, scaled to the largest).</figcaption></figure>
+<h3 class="rh">Check: shuffle one clue on unseen regions</h3><p class="small">How much ranking skill (ROC-AUC) falls when one clue is shuffled on the test regions. Fairer than the chart above, which favours clues with many different values. Near 0 means the other clues cover for it.</p><figure class="fig"><div class="bars" id="perm"></div><figcaption>Fall in ROC-AUC on unseen regions when each clue is shuffled.</figcaption></figure>
 </section>
 
 <section class="sheet" data-n="06" data-name="Limits" data-view="report" id="limits">
 <p class="label">Read before relying on it</p><h2>Limitations</h2>
-<div class="two"><div>
 <p><b>Areas, not wells.</b> Each row is an area. The results say where risk is higher, not whether one particular well is safe.</p>
 <p><b>Uneven testing.</b> People tend to test where they already suspect a problem, so the measured places are not a random sample of the world.</p>
 <p><b>Extreme values.</b> Most places have little arsenic (typical value <span data-m="target_median">1.24</span> µg/L) but a few are extreme (up to <span data-m="target_max">14,969</span> µg/L).</p>
-<p><b>Clues, not causes.</b> The importance chart shows what the model used, not what causes arsenic.</p></div><div>
+<p><b>Clues, not causes.</b> The importance chart shows what the model used, not what causes arsenic.</p>
 <p><b>Approximate regional test.</b> Regions come from grouping coordinates, a simple but imperfect way to keep neighbours apart.</p>
 <p><b>A light model.</b> A modest number of trees and default settings keep the run short.</p>
-<p><b>No Philippine data.</b> This data set has no Philippine locations, so local use needs separate checks against Philippine studies.</p></div></div></section>
+<p><b>No Philippine data.</b> This data set has no Philippine locations, so local use needs separate checks against Philippine studies.</p></section>
 
 <section class="sheet" data-n="07" data-name="Model card" data-view="report" id="card">
 <p class="label">One page to judge the model</p><h2>Model card</h2>
-<div class="two"><div>
-<p><b>What it does.</b> Ranks areas by how likely their groundwater is over <span data-m="threshold">10</span> µg/L arsenic, from <span data-m="n_features">11</span> environmental clues, so testing can start where risk is highest.</p>
-<p><b>Intended use.</b> Planning where to test first, by health and water offices, researchers and students.</p>
-<p><b>Not for.</b> Declaring one well safe. Replacing a lab test. Places far from the data (for example the Philippines) without a local check.</p>
-<p><b>Model.</b> Random forest, <span data-m="trees">100</span> trees, at least 30 places per leaf, 3 random clues per question, balanced class weights, seed 0.</p>
-<p><b>Data.</b> Podgorski &amp; Berg (2020), Eawag, doi 10.25678/0001ZT. <span data-m="rows">56,101</span> grid-cell areas after dropping rows with missing values. Educational use only: the data has no license.</p></div><div>
-<p><b>How it was tested.</b> Whole regions held out (<span data-m="blocks">100</span> regions, <span data-m="folds">5</span> rounds, <span data-m="repeats">5</span> layouts). A random split is shown only as the flattering contrast.</p>
-<p><b>Results.</b> <span id="cardres"></span></p>
-<p><b>Known biases.</b> Places were tested where people suspected a problem. Rich countries and known hotspots have more rows. Rows are areas, not wells.</p>
-<p><b>Reproducibility.</b> <span id="cardrep"></span></p></div></div></section>
+<dl class="mc">
+<dt>What it does</dt><dd>Ranks areas by how likely their groundwater is over <span data-m="threshold">10</span> µg/L arsenic, from <span data-m="n_features">11</span> environmental clues, so testing can start where risk is highest.</dd>
+<dt>Intended use</dt><dd>Planning where to test first, by health and water offices, researchers and students.</dd>
+<dt>Not for</dt><dd>Declaring one well safe. Replacing a lab test. Places far from the data (for example the Philippines) without a local check.</dd>
+<dt>Model</dt><dd>Random forest, <span data-m="trees">100</span> trees, at least 30 places per leaf, 3 random clues per question, balanced class weights, seed 0.</dd>
+<dt>Data</dt><dd>Podgorski &amp; Berg (2020), Eawag, doi 10.25678/0001ZT. <span data-m="rows">56,101</span> grid-cell areas after dropping rows with missing values. Educational use only: the data has no license.</dd>
+<dt>How it was tested</dt><dd>Whole regions held out (<span data-m="blocks">100</span> regions, <span data-m="folds">5</span> rounds, <span data-m="repeats">5</span> layouts). A random split is shown only as the flattering contrast.</dd>
+<dt>Results</dt><dd><span id="cardres"></span></dd>
+<dt>Known biases</dt><dd>Places were tested where people suspected a problem. Rich countries and known hotspots have more rows. Rows are areas, not wells.</dd>
+<dt>Reproducibility</dt><dd><span id="cardrep"></span></dd>
+</dl></section>
 
 <section class="sheet" data-n="08" data-name="Glossary" data-view="report" id="glossary"><p class="label">Terms, symbols and acronyms</p><h2>Glossary</h2><div class="gl"><div><b>Arsenic (As)</b><span>A natural element found in some rocks and soil. Drinking water with high arsenic over many years raises the risk of serious illness.</span></div><div><b><span class="unit">µg/L</span> and ppb</b><span>Micrograms per litre, a tiny amount. About one part per billion (ppb) in water.</span></div><div><b>WHO</b><span>World Health Organization. Its guideline for arsenic in drinking water is 10 µg/L.</span></div><div><b>Random forest</b><span>A model made of many decision trees that each guess, then vote or average.</span></div><div><b>Decision tree</b><span>A chain of yes/no questions that sorts places into groups.</span></div><div><b>Predictor / clue</b><span>A fact about a location the model uses, such as rainfall or soil type.</span></div><div><b>Base rate</b><span>The share of unsafe locations overall (about <span data-m="pct">19</span>%). A useful yardstick: guessing at random would get this.</span></div><div><b>Cross-validation (CV)</b><span>Testing a model on data it did not learn from, repeated in turns so every part gets a turn as the exam.</span></div><div><b>Spatial CV</b><span>Cross-validation where whole geographic regions are held out, to test prediction in new places.</span></div><div><b>ROC-AUC</b><span>Ranking skill from 0.5 (coin flip) to 1 (perfect): how often an unsafe place outranks a safe one.</span></div><div><b>PR-AUC</b><span>Average precision: how well unsafe places stay near the top of the list without many false alarms. Compare it with the base rate.</span></div><div><b>Precision</b><span>Of the places the model flagged, the share that were truly unsafe.</span></div><div><b>Recall</b><span>Of all truly unsafe places, the share the model flagged.</span></div><div><b>Top 10% / 20%</b><span>The riskiest 10% or 20% of places, ranked by the model.</span></div><div><b>K-means</b><span>A method that groups points by closeness. Here it makes <span data-m="blocks">100</span> geographic regions.</span></div><div><b>Gini impurity (G)</b><span>How mixed a group is: 0 means all safe or all unsafe.</span></div><div><b>Σ</b><span>Greek capital sigma: add up the items that follow.</span></div><div><b>T, n, k, P</b><span>T is the number of trees. n is a count of places. k is how many top places you test. P is the number of truly unsafe places.</span></div><div><b>P̂ and the hat</b><span>A hat marks an estimate. P̂ is the risk score: it ranks places but is not a percent chance.</span></div><div><b>φ and λ (phi, lambda)</b><span>Latitude and longitude, used to put each place on a globe.</span></div><div><b>Spread (±)</b><span>How much a score moves between region layouts (standard deviation). Small means the score does not depend on luck.</span></div><div><b>Baseline</b><span>A simpler model tested the same way, to show what the forest adds.</span></div><div><b>Permutation importance</b><span>How much the score falls on unseen regions when one clue is shuffled. A fairer importance check.</span></div><div><b>TWI</b><span>Topographic wetness index: how easily water collects there. Flat, low ground scores high.</span></div><div><b>PET and AET</b><span>Potential and actual evapotranspiration: water that could, and does, leave the ground through evaporation and plants.</span></div><div><b>Aridity</b><span>A dryness index (potential evaporation divided by rainfall). Higher means drier.</span></div><div><b>α Priestley-Taylor</b><span>Actual evaporation as a percentage of potential evaporation.</span></div><div><b>Fluvisols</b><span>Young soils formed from river deposits.</span></div><div><b>pH</b><span>How acidic or alkaline something is. 7 is neutral.</span></div></div></section>
 
@@ -225,13 +184,67 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
 <div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
 <div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div></div>
-<h3 style="margin-top:34px">References</h3>
+<h3 class="rh">References</h3>
 <ul class="ref"><li>Podgorski, J., &amp; Berg, M. (2020). Global threat of arsenic in groundwater. <i>Science</i>, 368(6493), 845–850.</li>
 <li>Podgorski, J., &amp; Berg, M. (2020). Data for: Global threat of arsenic in groundwater (v1.0). Eawag. doi:10.25678/0001ZT.</li>
 <li>Breiman, L. (2001). Random forests. <i>Machine Learning</i>, 45, 5–32.</li>
 <li>Pedregosa, F. et al. (2011). Scikit-learn: Machine learning in Python. <i>JMLR</i>, 12, 2825–2830.</li></ul>
 </section>
-</main></div></div>
+
+<section class="sheet lab" data-n="L1" data-name="What if?" data-view="whatif" id="whatif">
+<div class="labhead"><h2>What if?</h2><p class="small">Pick a square on the map, or move the sliders, and watch the score change.</p></div>
+<div class="labgrid">
+<div class="card labmap"><div class="wislot" id="mapslot-wi"><p class="small" id="wimaphint" hidden>Click a square on the map to load that area's typical values into the sliders.</p></div>
+<div class="wipick off" id="wipick"><label class="k" for="wiarea">Or pick an area from the list (works with the keyboard)</label><select class="sel" id="wiarea"></select></div></div>
+<aside class="card insp" aria-label="What if? inspector">
+<p class="small wicap" id="wicap">Checking for the local server…</p>
+<div class="wi off" id="wi">
+<div class="wimeter"><span class="k">Live score, 0 to 1 · final model</span>
+<div class="wimrow"><div class="win" id="wiscore">–</div><div class="witrack"><div class="fill" id="wifill"></div><div class="wicut" id="wicut"><span>cutoff</span></div></div></div></div>
+<div class="wiouts"><p class="small" id="wiread" aria-live="polite"></p>
+<p class="small" id="wichance" aria-live="polite"></p>
+<p class="small wioof" id="wioof" aria-live="polite"></p></div>
+<div class="wisl" id="wisl"></div><p class="small" id="wiwarn" aria-live="polite"></p>
+<button class="btn" id="wireset" type="button">Reset to typical</button>
+<div class="wisave"><label class="k" for="winote">Note (optional)</label><input class="sel" id="winote" maxlength="300" placeholder="e.g. California, wetter soil">
+<button class="btn primary" id="wisave" type="button">Save this prediction</button><span class="small" id="wisaved" aria-live="polite"></span></div>
+</div></aside>
+</div>
+<div class="card off" id="wilist"><h3>Saved predictions</h3><p class="small" id="wilcap"></p><div class="tbl" id="wiltbl"></div>
+<p class="wicsv"><a class="btn off" id="wicsv" href="/predictions.csv" download>Download CSV</a></p></div>
+<div class="card howto"><h3>How to read this</h3>
+<p><b>A score, not a chance.</b> Unsafe places got extra weight in training, which shifts every score. Compare the score with the cutoff line, not with 50%.</p>
+<p><b>Known places: use the tested score.</b> The live score comes from the final model, which trained on every square on the map, so for a real square it is close to a lookup. The tested score comes from models that never saw that square's region.</p>
+<p><b>Clues, not causes.</b> Moving a slider shows how this model reacts, not what would happen to real groundwater.</p>
+<p><b>Areas, not wells.</b> Each slider set describes an area like those in the data, not one well. Click a square on the map to start from a real area.</p></div>
+</section>
+
+<section class="sheet lab" data-n="L2" data-name="Run history" data-view="history" id="history">
+<div class="labhead"><h2>Run history</h2><p class="small" id="hcap">Checking for the local server…</p></div>
+<div class="card">
+<div class="hpick off" id="hpick"><label><span class="k">Run A</span><select class="sel" id="ha"></select></label><label><span class="k">Run B</span><select class="sel" id="hb"></select></label><a class="btn" id="hoa" href="/">Open run A</a><a class="btn" id="hob" href="/">Open run B</a></div>
+<div class="hnote off" id="hnotebox"><label class="k" for="hnote">Note for run B (what you changed or why)</label><input class="sel" id="hnote" maxlength="300" placeholder="e.g. leaf 30, same clues">
+<button class="btn" id="hsave" type="button">Save note</button><span class="small" id="hsaved" aria-live="polite"></span></div>
+<div class="tbl off" id="hwrap"></div>
+<div class="hexp off" id="hexp"><span class="k">Export</span><a class="btn" href="/runs.csv" download>All runs (CSV)</a><a class="btn" href="/runs.json" download>All runs (JSON)</a><button class="btn" id="hcmp" type="button">This comparison (CSV)</button><span class="small">CSV opens in Excel or Google Sheets: one row per run with its settings, scores and clue importance.</span></div>
+</div>
+</section>
+
+<section class="sheet lab" data-n="L3" data-name="Run experiment" data-view="run" id="lab-run">
+<div class="labhead"><h2>Run experiment</h2><p class="small">Train the model again with your own settings. Each finished run is saved to Run history.</p></div>
+<!--RUN--><div class="card"><span class="k">Re-run the experiment</span>
+<div class="runbox"><button class="btn primary" id="run" type="button" disabled>Run experiment</button><span class="small" id="runst">Checking for the local server…</span></div>
+<details class="rset off" id="rset" open><summary>Run settings</summary>
+<div class="rgrid"><label><span class="k">Trees</span><input class="sel" id="rstrees" type="number" step="1"></label>
+<label><span class="k">Regions</span><input class="sel" id="rsblocks" type="number" step="1"></label>
+<label><span class="k">Threshold <span class="unit">(µg/L)</span></span><input class="sel" id="rsthr" type="number" step="any"></label></div>
+<p class="small" id="rshint"></p>
+<div class="rfh"><span class="k">Clues: <span id="rsn">0</span> chosen</span><button class="btn" type="button" id="rsdef">Default 11</button><button class="btn" type="button" id="rsall">All</button></div>
+<div class="rfeat" id="rsfeats"></div>
+<p class="small">The threshold decides what counts as "unsafe", so scores are only comparable between runs with the same threshold. Saved predictions made with other clues load the missing clues at typical values.</p>
+</details>
+<pre class="fx" id="runlog" aria-live="polite"></pre></div><!--/RUN--></section>
+</main></div>
 <script>var DATA=/*__DATA__*/null/*__END__*/;</script>
 <script src="assets/js/core.js"></script>
 <script src="assets/js/theme.js"></script>

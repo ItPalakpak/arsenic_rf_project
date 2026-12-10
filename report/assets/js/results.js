@@ -1,6 +1,6 @@
 /*RESULTS*/(function(){if(!DATA||!DATA.meta)return;var m=DATA.meta,f3=function(v){return v.toFixed(3)},$=function(id){return document.getElementById(id)};
 // runs saved before these features existed lack the keys: hide their blocks (heading + caption + body)
-function hide(id){var e=$(id);e.hidden=true;for(var i=0;i<2&&e.previousElementSibling;i++){e=e.previousElementSibling;e.hidden=true}}
+function hide(id){var e=$(id);e=e.closest('figure')||e;e.hidden=true;for(var i=0;i<2&&e.previousElementSibling;i++){e=e.previousElementSibling;e.hidden=true}}
 // spread over region layouts (4th metrics column)
 if(M[0]&&M[0][3]!=null){$('met').classList.add('sd');$('met').innerHTML=M.map(function(x){return '<div class="pair">'+bar(FL[x[0]]||x[0],x[1],1,'b',f3(x[1]))+bar('',x[2],1,'',f3(x[2])+' ± '+x[3].toFixed(3))+'</div>'}).join('');
 $('plain').insertAdjacentHTML('beforeend','<p>The fair-test numbers are the average over '+m.repeats+' different region layouts; ± is how much they moved between layouts. A small spread means the result does not hang on one lucky layout.</p>')}

@@ -16,8 +16,12 @@ var rows=[].slice.call(sl.children);
 function sync(){var odd=[];rows.forEach(function(row,i){var f=F[i],r=R[f],v=+row.querySelector('input').value,o=v<r[1]||v>r[3];V[f]=v;row.querySelector('b').textContent=fx(v,r);row.classList.toggle('out',o);if(o)odd.push(FN[f]||f)});
 document.getElementById('wiwarn').textContent=odd.length?'Unusual value for: '+odd.join(', ')+'. Few or no real places look like this, so the model is guessing.':''}
 function pc(v){return Math.round(v*100)+'%'}
+// the score counts to its new value (the bar slides by CSS); no animation under reduced motion
+var shownS=null,raf=0;function tween(to){var el=document.getElementById('wiscore');cancelAnimationFrame(raf);
+if(RM||shownS==null){shownS=to;el.textContent=to.toFixed(2);return}var from=shownS,t0=performance.now();
+(function st(now){var k=Math.min(1,(now-t0)/260),v=from+(to-from)*(1-Math.pow(1-k,3));shownS=v;el.textContent=v.toFixed(2);if(k<1)raf=requestAnimationFrame(st)})(t0)}
 function show(s,ch){document.getElementById('wichance').textContent=ch==null?'':'As a chance: about '+pc(ch)+' that a place like this is over the limit (calibrated on regions the model never saw). For a real square, use the tested chance below.';
-document.getElementById('wiscore').textContent=s.toFixed(2);document.getElementById('wifill').style.width=(s*100)+'%';
+tween(s);document.getElementById('wifill').style.width=(s*100)+'%';
 document.getElementById('wiread').textContent=s>=cut?'Above the cutoff ('+cut+'): the model would put a place like this on the "test first" list.':'Below the cutoff ('+cut+'): the model would not put a place like this on the "test first" list.'}
 // the final model trained on every map square, so a square's honest score is its out-of-fold one
 var oo=document.getElementById('wioof'),sq=null;
