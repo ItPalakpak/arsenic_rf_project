@@ -60,6 +60,10 @@ document.getElementById('skip').addEventListener('click',function(e){e.preventDe
 [side,document.getElementById('labtabs'),document.getElementById('seg')].forEach(function(n){n.addEventListener('click',function(e){var a=e.target.closest('a');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();route(true)}})});
 mb.onclick=function(){drawer(!side.classList.contains('open'))};scrim.onclick=function(){drawer(false);mb.focus()};
 addEventListener('keydown',function(e){if(e.key==='Escape'&&side.classList.contains('open')){drawer(false);mb.focus()}});
+// while the contents drawer is open on a phone, Tab stays inside it
+side.addEventListener('keydown',function(e){if(e.key!=='Tab'||!side.classList.contains('open'))return;
+var f=[].filter.call(side.querySelectorAll('a,input'),function(x){return x.offsetParent!==null}),a=f[0],z=f[f.length-1];
+if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 // the router decides where each view scrolls; the browser's restore would fight it on reload
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 addEventListener('hashchange',route);route()})();/*/VIEWS*/
