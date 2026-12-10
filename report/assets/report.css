@@ -219,6 +219,9 @@ pre.fx b{color:#9db6ff;font-weight:600}
 #map{border-radius:8px}
 #map rect[data-i]{cursor:crosshair}#map rect.on{stroke:var(--ink);stroke-width:2.5;stroke-opacity:1}#map rect.hot{stroke:var(--ink);stroke-width:2;stroke-opacity:1}
 #mapbox[data-mode]:not([data-mode="0"]) .hx{display:none}
+#map rect.nil{stroke:var(--ink);stroke-dasharray:1.6 1.2;stroke-opacity:.55}#lmap path.nil{stroke:var(--ink);stroke-dasharray:4 3;stroke-opacity:.7}
+#map rect.on,#map rect.hot,#lmap path.on,#lmap path.hot{stroke:var(--ink)}
+.mleg .nils{background:transparent;border:1.5px dashed var(--muted);box-shadow:none}
 .mleg{margin:12px 0 0;gap:6px 14px}
 .mleg i{width:18px;height:14px}
 .mleg .hxs{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.6) 0 1.6px,transparent 1.6px 4.5px)}

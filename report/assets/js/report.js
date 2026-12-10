@@ -12,15 +12,15 @@ document.getElementById('imp').innerHTML=I.map(function(i){return bar(FN[i[0]]||
 var C=(DATA&&DATA.cells)||[],AR=(DATA&&DATA.areas)||[],CD=(DATA&&DATA.meta&&DATA.meta.cell_deg)||10,thr=(DATA&&DATA.meta&&DATA.meta.threshold)||10,S=10;
 // fixed risk ramp for the share over the limit (0, under 10%, under 25%, under 50%, 50% and more): same in every theme
 var RAMP=['#efe4c4','#e8b860','#d9772f','#b23a22','#6e1424'],RLAB=['0%','under 10%','10 to 25%','25 to 50%','50% or more'];
-function rc(v){return RAMP[v<=0?0:v<.1?1:v<.25?2:v<.5?3:4]}
+function rs(v){return v<=0?0:v<.1?1:v<.25?2:v<.5?3:4}function rc(v){return RAMP[rs(v)]}
 var mp=document.getElementById('map'),mx=Math.round(360/CD),my=Math.round(180/CD),s='';
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 function vb(a,b,t,u){mp.setAttribute('viewBox',((a+180)/CD*S)+' '+((90-t)/CD*S)+' '+((b-a)/CD*S)+' '+((t-u)/CD*S));
 LB=[[Math.max(u,-85),a],[Math.min(t,85),b]];fitted=false;if(LM&&BASE&&lmEl.clientWidth){LM.fitBounds(LB);fitted=true}}
-for(var g=1;g<mx;g++)s+='<line x1="'+g*S+'" y1="0" x2="'+g*S+'" y2="'+my*S+'" stroke="var(--grid)"/>';
-for(g=1;g<my;g++)s+='<line x1="0" y1="'+g*S+'" x2="'+mx*S+'" y2="'+g*S+'" stroke="var(--grid)"/>';
+for(var g=1;g<mx;g++)s+='<line x1="'+g*S+'" y1="0" x2="'+g*S+'" y2="'+my*S+'" stroke="var(--grid)" stroke-opacity=".5"/>';
+for(g=1;g<my;g++)s+='<line x1="0" y1="'+g*S+'" x2="'+mx*S+'" y2="'+g*S+'" stroke="var(--grid)" stroke-opacity=".5"/>';
 s+='<rect x="0" y="0" width="'+mx*S+'" height="'+my*S+'" fill="none" stroke="var(--ink)" stroke-width="1.5"/>';
-C.forEach(function(c,i){s+='<rect x="'+(c[0]*S+.5)+'" y="'+(c[1]*S+.5)+'" width="'+(S-1)+'" height="'+(S-1)+'" fill="'+rc(c[3])+'" fill-opacity=".92" stroke="var(--ink)" stroke-width=".4" stroke-opacity="'+(c[2]<5?.15:.5)+'" data-i="'+i+'"/>'});
+C.forEach(function(c,i){s+='<rect x="'+(c[0]*S+.5)+'" y="'+(c[1]*S+.5)+'" width="'+(S-1)+'" height="'+(S-1)+'" fill="'+rc(c[3])+'" fill-opacity=".92" stroke="#201b17" stroke-width=".4" stroke-opacity="'+(c[2]<5?.15:.5)+'" data-i="'+i+'"/>'});
 // half or more over the limit: a hatch on top, so those squares stand out without colour
 C.forEach(function(c){if(c[3]>=.5)s+='<rect class="hx" x="'+(c[0]*S+.5)+'" y="'+(c[1]*S+.5)+'" width="'+(S-1)+'" height="'+(S-1)+'" fill="url(#hxg)" pointer-events="none"/>'});
 mp.innerHTML=s;
@@ -47,7 +47,7 @@ var fails={};
 new MutationObserver(tiles).observe(R,{attributes:true,attributeFilter:['data-theme','data-palette']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',tiles);
 C.forEach(function(c,i){var lo=c[0]*CD-180,la=90-c[1]*CD;
-L.rectangle([[la-CD,lo],[la,lo+CD]],{color:'var(--ink)',weight:.6,opacity:c[2]<5?.15:.45,fillColor:rc(c[3]),fillOpacity:.85}).addTo(LM).getElement().setAttribute('data-i',i)});
+L.rectangle([[la-CD,lo],[la,lo+CD]],{color:'#201b17',weight:.6,opacity:c[2]<5?.2:.5,fillColor:rc(c[3]),fillOpacity:.85}).addTo(LM).getElement().setAttribute('data-i',i)});
 C.forEach(function(c){if(c[3]<.5)return;var lo=c[0]*CD-180,la=90-c[1]*CD;L.rectangle([[la-CD,lo],[la,lo+CD]],{stroke:false,fillColor:'url(#hx)',fillOpacity:1,interactive:false}).addTo(LM).getElement().classList.add('hx')});
 // the map may start hidden (one report section at a time, or moved into What if?): resize and fit once it has a size
 new ResizeObserver(function(){if(!lmEl.clientWidth)return;LM.invalidateSize();if(!fitted&&LB){LM.fitBounds(LB);fitted=true}}).observe(lmEl);
@@ -75,16 +75,16 @@ var MODES=[['Share over the limit',function(c){return c[3]},'over the limit'],
 ['Safe places it flagged',function(c,e){var safe=c[2]-e[0];return safe?e[2]/safe:null},'of safe places flagged'],
 ['Eawag’s published map',function(c,e,i){return PB?PB[i]:null},'published probability']];
 var CAPS=['Darker squares have a larger share of their measured locations over '+thr+' µg/L; hatched squares have half or more over.',
-'A stronger color means the model missed more of the unsafe places there: it scored them below the cutoff ('+ecut+') when tested on unseen regions. Empty squares have no unsafe places.',
-'A stronger color means the model flagged more of the safe places there (score at or above the cutoff, '+ecut+'), which would waste tests. Empty squares have no safe places.',
+'Darker squares mean the model missed more of the unsafe places there: it scored them below the cutoff ('+ecut+') when tested on unseen regions. Dashed squares have no unsafe places, so there is nothing to miss.',
+'Darker squares mean the model flagged more of the safe places there (score at or above the cutoff, '+ecut+'), which would waste tests. Dashed squares have no safe places, so there is nothing to flag.',
 'Eawag’s own published probability of arsenic over 10 µg/L (Podgorski & Berg 2020), averaged over the places in each square. Compare it with the first view.'];
-function paint(m){MODE=m;var rp=m===0||m===3;document.getElementById('mapbox').setAttribute('data-mode',m);
-[].forEach.call(cells(),function(r){var i=+r.dataset.i,v=MODES[m][1](C[i],E?E[i]:null,i);
-r.setAttribute('fill-opacity',v==null?0:rp?(r.tagName==='path'?.85:.92):.12+.88*v);r.setAttribute('fill',v==null?'none':rp?rc(v):'var(--accent)')});
+function paint(m){MODE=m;document.getElementById('mapbox').setAttribute('data-mode',m);
+var nil=0;[].forEach.call(cells(),function(r){var i=+r.dataset.i,v=MODES[m][1](C[i],E?E[i]:null,i);if(v==null)nil++;
+// nothing to count (no unsafe places to miss, no safe places to flag): no fill, dashed outline
+r.classList.toggle('nil',v==null);r.setAttribute('fill-opacity',v==null?0:r.tagName==='path'?.85:.92);r.setAttribute('fill',v==null?'none':rc(v))});
 document.getElementById('mapcap').textContent='Each square is '+CD+'° × '+CD+'° (about '+Math.round(CD*111)+' km across). '+CAPS[m]+' A faint outline means fewer than 5 measurements, so treat it with care. Area names come from the nearest populated place and can be off near borders and coasts. Hover or tap a square for details. '+(LM?'On the real map, drag to move and scroll or pinch to zoom; the buttons jump to a region.':'Use the buttons to zoom.');
-if(rp){document.getElementById('mapleg').innerHTML='<span class="k">'+(m===0?'Share over the limit':'Published probability')+'</span>'+RAMP.map(function(c,j){return '<span><i style="background:'+c+'"'+(j===4&&m===0?' class="hxs"':'')+'></i>'+RLAB[j]+(j===4&&m===0?', hatched':'')+'</span>'}).join('')}else{
-document.getElementById('mapleg').innerHTML=[0,25,50,75,100].map(function(p){return '<span><i class="mlg" data-o="'+p+'"></i>'+p+'% '+MODES[m][2]+'</span>'}).join('');
-[].forEach.call(document.querySelectorAll('#mapleg .mlg'),function(i){i.style.opacity=.12+.88*i.dataset.o/100})}
+var LT=['Share over the limit','Share of unsafe places the model missed','Share of safe places the model flagged','Published probability'][m];
+document.getElementById('mapleg').innerHTML='<span class="k">'+LT+'</span>'+RAMP.map(function(c,j){var h=j===4&&m===0;return '<span><i style="background:'+c+'"'+(h?' class="hxs"':'')+'></i>'+RLAB[j]+(h?', hatched':'')+'</span>'}).join('')+(nil?'<span><i class="nils"></i>none to count</span>':'');
 [].forEach.call(document.getElementById('mapmode').children,function(b,j){b.classList.toggle('on',j===m);b.setAttribute('aria-pressed',j===m)})}
 var mm=document.getElementById('mapmode');
 if(E){mm.innerHTML=MODES.filter(function(x,i){return i<3||PB}).map(function(x,i){return '<button class="toggle" type="button" data-m="'+i+'">'+x[0]+'</button>'}).join('');mm.classList.remove('off');
