@@ -1,11 +1,14 @@
+/* THE 10% ACCENT: change only these lines to swap it (light: text and fills on paper; dark: on the dark sheet).
+   Lichen olive now. Mulberry plum: #7a2e62 #8a3a72 #5e2049 / #e09ac8 #ecb6da #2a0c20. Slate sage: #4b5f56 #586d63 #3a4a43 / #a9c2b6 #c2d5cb #0f1a15. */
+:root{--acc-l:#55652a;--acc-l2:#617233;--acc-lh:#434f20;--acc-d:#b8c46e;--acc-d2:#cad58c;--acc-dink:#1a1f08}
 /* Draftline, one palette: warm paper and ink with a blue accent, in light and dark (data-theme, absent = auto).
    Elevation: desk (flowing background) < sheet (paper) < card < floating bar and panels. */
 :root{
 --desk:#e6ddcc;--desk-2:#d9cdb8;--paper:#fbf8f2;--card:#fffdf8;--well:#efe9de;
 --ink:#201b17;--muted:#62594d;--line:rgba(32,27,23,.12);--line-2:rgba(32,27,23,.22);--grid:rgba(32,27,23,.07);
---accent:#0f6b6b;--accent-2:#127a7a;--accent-h:#0b5555;--accent-soft:color-mix(in srgb,#0f6b6b 12%,transparent);--accent-ink:#fff;--tile:#1a1612;--bad:#b4232f;--ok:#176b3c;
---hero-a:#f6f1e7;--hero-b:#e3ece7;--bar-bg:rgba(250,246,238,.78);--flow:rgba(15,107,107,.15);--topo:rgba(32,27,23,.09);
---glow-a:rgba(15,107,107,.11);--glow-b:rgba(217,119,47,.12);
+--accent:var(--acc-l);--accent-2:var(--acc-l2);--accent-h:var(--acc-lh);--accent-soft:color-mix(in srgb,var(--accent) 12%,transparent);--accent-ink:#fff;--tile:#1a1612;--bad:#b4232f;--ok:#176b3c;
+--hero-a:#f6f1e7;--hero-b:color-mix(in srgb,var(--accent) 10%,#f6f1e7);--bar-bg:rgba(250,246,238,.78);--flow:color-mix(in srgb,var(--accent) 15%,transparent);--topo:rgba(32,27,23,.09);
+--glow-a:color-mix(in srgb,var(--accent) 11%,transparent);--glow-b:rgba(217,119,47,.12);
 --sh-1:0 1px 1px rgba(60,40,20,.05),0 2px 6px -1px rgba(60,40,20,.08);
 --sh-2:0 1px 2px rgba(60,40,20,.06),0 12px 28px -10px rgba(60,40,20,.24);
 --sh-3:0 2px 4px rgba(60,40,20,.08),0 22px 44px -14px rgba(60,40,20,.34);
@@ -18,9 +21,9 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
 --desk:#0f0d0b;--desk-2:#17130f;--paper:#1c1814;--card:#24201a;--well:#14110e;
 --ink:#efe8dc;--muted:#ada393;--line:rgba(239,232,220,.1);--line-2:rgba(239,232,220,.2);--grid:rgba(239,232,220,.07);
---accent:#4fc3b8;--accent-2:#7ad6cc;--accent-h:#7ad6cc;--accent-soft:color-mix(in srgb,#4fc3b8 13%,transparent);--accent-ink:#04201e;--tile:#0d0b09;--bad:#ff7a85;--ok:#5fcf8c;
---hero-a:#221d18;--hero-b:#16262a;--bar-bg:rgba(24,21,17,.74);--flow:rgba(79,195,184,.11);--topo:rgba(239,232,220,.06);
---glow-a:rgba(79,195,184,.1);--glow-b:rgba(217,119,47,.08);
+--accent:var(--acc-d);--accent-2:var(--acc-d2);--accent-h:var(--acc-d2);--accent-soft:color-mix(in srgb,var(--accent) 13%,transparent);--accent-ink:var(--acc-dink);--tile:#0d0b09;--bad:#ff7a85;--ok:#5fcf8c;
+--hero-a:#221d18;--hero-b:color-mix(in srgb,var(--accent) 9%,#1c1814);--bar-bg:rgba(24,21,17,.74);--flow:color-mix(in srgb,var(--accent) 11%,transparent);--topo:rgba(239,232,220,.06);
+--glow-a:color-mix(in srgb,var(--accent) 10%,transparent);--glow-b:rgba(217,119,47,.08);
 --sh-1:0 1px 1px rgba(0,0,0,.3),0 2px 6px -1px rgba(0,0,0,.35);
 --sh-2:0 1px 2px rgba(0,0,0,.35),0 14px 30px -10px rgba(0,0,0,.6);
 --sh-3:0 2px 4px rgba(0,0,0,.4),0 24px 48px -14px rgba(0,0,0,.7);
@@ -28,9 +31,9 @@
 :root[data-theme="dark"]{
 --desk:#0f0d0b;--desk-2:#17130f;--paper:#1c1814;--card:#24201a;--well:#14110e;
 --ink:#efe8dc;--muted:#ada393;--line:rgba(239,232,220,.1);--line-2:rgba(239,232,220,.2);--grid:rgba(239,232,220,.07);
---accent:#4fc3b8;--accent-2:#7ad6cc;--accent-h:#7ad6cc;--accent-soft:color-mix(in srgb,#4fc3b8 13%,transparent);--accent-ink:#04201e;--tile:#0d0b09;--bad:#ff7a85;--ok:#5fcf8c;
---hero-a:#221d18;--hero-b:#16262a;--bar-bg:rgba(24,21,17,.74);--flow:rgba(79,195,184,.11);--topo:rgba(239,232,220,.06);
---glow-a:rgba(79,195,184,.1);--glow-b:rgba(217,119,47,.08);
+--accent:var(--acc-d);--accent-2:var(--acc-d2);--accent-h:var(--acc-d2);--accent-soft:color-mix(in srgb,var(--accent) 13%,transparent);--accent-ink:var(--acc-dink);--tile:#0d0b09;--bad:#ff7a85;--ok:#5fcf8c;
+--hero-a:#221d18;--hero-b:color-mix(in srgb,var(--accent) 9%,#1c1814);--bar-bg:rgba(24,21,17,.74);--flow:color-mix(in srgb,var(--accent) 11%,transparent);--topo:rgba(239,232,220,.06);
+--glow-a:color-mix(in srgb,var(--accent) 10%,transparent);--glow-b:rgba(217,119,47,.08);
 --sh-1:0 1px 1px rgba(0,0,0,.3),0 2px 6px -1px rgba(0,0,0,.35);
 --sh-2:0 1px 2px rgba(0,0,0,.35),0 14px 30px -10px rgba(0,0,0,.6);
 --sh-3:0 2px 4px rgba(0,0,0,.4),0 24px 48px -14px rgba(0,0,0,.7);
@@ -90,7 +93,7 @@ p{margin:0 0 12px;max-width:70ch}
 .toggle:active,.btn:active:not(:disabled){transform:translateY(1px);box-shadow:var(--press);background:var(--well)}
 .toggle.on,.toggle[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:var(--press)}
 .btn.primary{color:var(--accent-ink);border-color:transparent;background:linear-gradient(180deg,var(--accent-2),var(--accent));box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.25)}
-/* disabled: a flat, sunken grey button in every theme, clearly not the teal one */
+/* disabled: a flat, sunken grey button in every theme, clearly not the accent one */
 .btn:disabled,.btn.primary:disabled{opacity:1;cursor:not-allowed;color:var(--muted);background:var(--well);border:1px dashed var(--line-2);box-shadow:none;transform:none}
 a.btn{color:var(--ink)}a.btn.primary{color:var(--accent-ink)}
 .ibtn{padding:10px 12px}
@@ -171,7 +174,7 @@ ul.ref{margin:0;padding-left:20px}ul.ref li{margin-bottom:8px;max-width:72ch}
 
 /* formulas: an inset dark well in both modes */
 pre.fx{margin:4px 0 14px;padding:16px 18px;border-radius:12px;background:var(--tile);color:#efe8dc;font:500 .86rem/1.75 var(--mono);overflow-x:auto;white-space:pre;box-shadow:inset 0 2px 8px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.04)}
-pre.fx b{color:#7fd8c6;font-weight:600}
+pre.fx b{color:var(--acc-d2);font-weight:600}
 .pw{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-1),var(--hi);padding:12px 16px;margin:0 0 22px;max-width:70ch}.pw b{color:var(--accent)}
 
 /* bars */
@@ -423,7 +426,7 @@ pre.fx::-webkit-scrollbar-thumb,#runlog::-webkit-scrollbar-thumb{background:rgba
 
 /* print: the Report only, on white, without the desk, bars or Lab */
 @media print{
-:root:root:root{--paper:#fff;--card:#fff;--well:#f3f0ea;--ink:#201b17;--muted:#5a5349;--line:rgba(0,0,0,.18);--line-2:rgba(0,0,0,.3);--grid:rgba(0,0,0,.08);--accent:#0f6b6b;--accent-2:#0f6b6b;--accent-soft:transparent;--accent-ink:#fff;--tile:#fff;--bad:#c0283a;--ok:#176b3c;--hero-a:#fff;--hero-b:#fff;--sh-1:none;--sh-2:none;--sh-3:none;--hi:none;color-scheme:light}
+:root:root:root{--paper:#fff;--card:#fff;--well:#f3f0ea;--ink:#201b17;--muted:#5a5349;--line:rgba(0,0,0,.18);--line-2:rgba(0,0,0,.3);--grid:rgba(0,0,0,.08);--accent:var(--acc-l);--accent-2:var(--acc-l);--accent-soft:transparent;--accent-ink:#fff;--tile:#fff;--bad:#c0283a;--ok:#176b3c;--hero-a:#fff;--hero-b:#fff;--sh-1:none;--sh-2:none;--sh-3:none;--hi:none;color-scheme:light}
 body{background:#fff}.desk,.side,.scrim,.topbar,.arch,.runlink,.pager,.sall,#mapbase{display:none!important}
 .shell{display:block;padding:0;max-width:none}main{display:block}
 .sheet[data-view]:not([data-view="report"]){display:none!important}

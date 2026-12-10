@@ -3,8 +3,8 @@
   <rect x="1" y="1" width="30" height="30" rx="6" fill="#eee6d8" stroke="#201b17" stroke-width="2"/>
   <!-- Subtle spatial CV grid lines -->
   <path d="M11 2v28M21 2v28M2 11h28M2 21h28" stroke="#201b17" stroke-opacity=".13" stroke-width="1"/>
-  <!-- Groundwater drop (Draftline teal accent) -->
-  <path d="M14 5C14 5 6 14.2 6 19.5a8 8 0 0 0 16 0C22 14.2 14 5 14 5Z" fill="#0f6b6b" stroke="#201b17" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Groundwater drop (Draftline moss accent) -->
+  <path d="M14 5C14 5 6 14.2 6 19.5a8 8 0 0 0 16 0C22 14.2 14 5 14 5Z" fill="#55652a" stroke="#201b17" stroke-width="2" stroke-linejoin="round"/>
   <!-- Concentric specular highlight inside drop -->
   <path d="M9.6 19.2A4.5 4.5 0 0 0 12.2 23.2" fill="none" stroke="#eee6d8" stroke-width="2" stroke-linecap="round"/>
   <!-- High-risk hotspot grid cell + crisp pixel-snapped alert mark (Draftline crimson) -->
