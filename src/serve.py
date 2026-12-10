@@ -48,7 +48,9 @@ def find_csv(here, csv_arg):
     """Path to the data CSV if present (next to `here` or as given), else None."""
     if not csv_arg:
         return None
-    for p in (pathlib.Path(here) / csv_arg, pathlib.Path(csv_arg)):
+    # also data/<name>: older commands pass the bare file name from before the data/ folder existed
+    name = pathlib.Path(csv_arg).name
+    for p in (pathlib.Path(here) / csv_arg, pathlib.Path(csv_arg), pathlib.Path(here) / "data" / name):
         if p.is_file():
             return p
     return None

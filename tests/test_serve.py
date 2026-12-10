@@ -30,6 +30,18 @@ class HostOkTest(unittest.TestCase):
             self.assertFalse(serve.host_ok(bad, allow_tunnel=True), bad)
 
 
+class FindCsvTest(unittest.TestCase):
+    def test_bare_name_falls_back_to_data_folder(self):
+        # the pre-2026-12-08 command passed the bare file name; the file now lives in data/
+        with tempfile.TemporaryDirectory() as d:
+            (pathlib.Path(d) / "data").mkdir()
+            f = pathlib.Path(d) / "data" / "x.csv"
+            f.write_text("a\n1\n", encoding="utf-8")
+            self.assertEqual(serve.find_csv(d, "x.csv"), f)
+            self.assertEqual(serve.find_csv(d, "data/x.csv"), f)
+            self.assertIsNone(serve.find_csv(d, "y.csv"))
+
+
 class ConfigureModeTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

@@ -90,7 +90,8 @@ p{margin:0 0 12px;max-width:70ch}
 .toggle:active,.btn:active:not(:disabled){transform:translateY(1px);box-shadow:var(--press);background:var(--well)}
 .toggle.on,.toggle[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 45%,transparent);box-shadow:var(--press)}
 .btn.primary{color:var(--accent-ink);border-color:transparent;background:linear-gradient(180deg,var(--accent-2),var(--accent));box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+/* disabled: a flat, sunken grey button in every theme, clearly not the teal one */
+.btn:disabled,.btn.primary:disabled{opacity:1;cursor:not-allowed;color:var(--muted);background:var(--well);border:1px dashed var(--line-2);box-shadow:none;transform:none}
 a.btn{color:var(--ink)}a.btn.primary{color:var(--accent-ink)}
 .ibtn{padding:10px 12px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
