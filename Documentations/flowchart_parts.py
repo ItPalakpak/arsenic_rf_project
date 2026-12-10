@@ -4,6 +4,7 @@ System flow chart parts 13A, 13B and 13C of the Final PIT document, drawn as SVG
 
 Same content and layout as the pictures first placed in the document (which had no source script),
 in the diagram style used everywhere: white nodes, solid black borders, black text, oval start/end.
+Each node hugs its text with one small, even padding (diagram_fit.py).
 A key step has a thicker border instead of a colour; "[NEW]" in a title marks steps added since the
 original flowchart.svg.
 
@@ -16,6 +17,8 @@ import pathlib
 import shutil
 import subprocess
 from xml.sax.saxutils import escape as E
+
+import diagram_fit as fitlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 SANS = "Arial, Helvetica, sans-serif"
@@ -32,6 +35,7 @@ class Chart:
                     '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
                     f'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="{BK}"/></marker></defs>',
                     f'<rect width="{vw}" height="{vh}" fill="{WH}"/>']
+        self.snap, self.later = fitlib.Snap(), []  # connectors are drawn last, ends moved onto compact nodes
 
     def t(self, x, y, s, size, bold=False, anchor="middle", extra=""):
         self.out.append(f'<text x="{x}" y="{y}" font-family="{SANS}" font-size="{size}" font-weight="{700 if bold else 400}" '
@@ -43,47 +47,69 @@ class Chart:
         y = cy - total / 2
         for txt, size, bold in items:
             y += size
-            self.t(cx, y - size * 0.12, txt, size, bold)
+            self.t(cx, round(y - size * 0.17, 1), txt, size, bold)
             y += gap
 
-    def _body(self, cx, cy, title, sub):
-        self._lines(cx, cy, [(title, self.tf, True)] + ([(sub, self.sf, False)] if sub else []))
+    def _items(self, title, sub):
+        return [(title, self.tf, True)] + ([(sub, self.sf, False)] if sub else [])
+
+    def _fit(self, kind, items, gap=None, **kw):
+        """Compact node size: measured text plus one small padding, scaled to this chart's text size."""
+        gap = self.sf * 0.55 if gap is None else gap
+        tw, th = fitlib.block(items, gap)
+        return fitlib.fit(kind, tw, th, self.tf * 0.8, self.tf * 0.53, **kw)
 
     def proc(self, cx, cy, w, h, title, sub=None, key=False):
-        self.out.append(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="6" fill="{WH}" '
+        items = self._items(title, sub)
+        w1, h1 = self._fit("rect", items)
+        self.snap.add(cx, cy, w, h, w1, h1)
+        self.out.append(f'<rect x="{cx - w1 / 2:.1f}" y="{cy - h1 / 2:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="6" fill="{WH}" '
                         f'stroke="{BK}" stroke-width="{KEY_W if key else 2.5}"/>')
-        self._body(cx, cy, title, sub)
+        self._lines(cx, cy, items)
 
     def data(self, cx, cy, w, h, title, sub=None, sk=24):
-        x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
-        self.out.append(f'<polygon points="{x0 + sk},{y0} {x1},{y0} {x1 - sk},{y1} {x0},{y1}" fill="{WH}" '
+        items = self._items(title, sub)
+        w1, h1 = self._fit("para", items, slant=sk)
+        self.snap.add(cx, cy, w, h, w1, h1, inset=sk / 2)
+        x0, x1, y0, y1 = cx - w1 / 2, cx + w1 / 2, cy - h1 / 2, cy + h1 / 2
+        self.out.append(f'<polygon points="{x0 + sk:.1f},{y0:.1f} {x1:.1f},{y0:.1f} {x1 - sk:.1f},{y1:.1f} {x0:.1f},{y1:.1f}" fill="{WH}" '
                         f'stroke="{BK}" stroke-width="2.5" stroke-linejoin="round"/>')
-        self._body(cx, cy, title, sub)
+        self._lines(cx, cy, items)
 
     def dec(self, cx, cy, w, h, items):
-        self.out.append(f'<polygon points="{cx},{cy - h / 2} {cx + w / 2},{cy} {cx},{cy + h / 2} {cx - w / 2},{cy}" '
+        w1, h1 = self._fit("diamond", items, gap=self.sf * 0.4, ratio=w / h)
+        self.snap.add(cx, cy, w, h, w1, h1)
+        self.out.append(f'<polygon points="{cx},{cy - h1 / 2:.1f} {cx + w1 / 2:.1f},{cy} {cx},{cy + h1 / 2:.1f} {cx - w1 / 2:.1f},{cy}" '
                         f'fill="{WH}" stroke="{BK}" stroke-width="2.5" stroke-linejoin="round"/>')
         self._lines(cx, cy, items, gap=self.sf * 0.4)
 
     def term(self, cx, cy, w, h, text):  # start / end: an oval
-        self.out.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{w / 2}" ry="{h / 2}" fill="{WH}" stroke="{BK}" stroke-width="2.5"/>')
-        self.t(cx, cy + self.tf * 0.36, text, self.tf, True)
+        items = [(text, self.tf, True)]
+        w1, h1 = self._fit("oval", items)
+        self.snap.add(cx, cy, w, h, w1, h1)
+        self.out.append(f'<ellipse cx="{cx}" cy="{cy}" rx="{w1 / 2:.1f}" ry="{h1 / 2:.1f}" fill="{WH}" stroke="{BK}" stroke-width="2.5"/>')
+        self._lines(cx, cy, items)
 
     def note(self, x, y0, w, h, lines, from_x, cy=None):
         cy = y0 + h / 2 if cy is None else cy
-        self.out.append(f'<line x1="{from_x}" y1="{cy}" x2="{x}" y2="{cy}" stroke="{BK}" stroke-width="2" stroke-dasharray="9 7"/>')
-        self.out.append(f'<rect x="{x}" y="{y0}" width="{w}" height="{h}" rx="4" fill="{WH}" stroke="{BK}" stroke-width="2"/>')
-        lh = self.nf * 1.55
-        top = y0 + (h - lh * len(lines)) / 2 + self.nf * 1.05
-        for i, s in enumerate(lines):
-            self.t(x + self.nf * 1.2, top + i * lh, s, self.nf, False, "start")
+        px, py, lh = self.nf * 0.8, self.nf * 0.53, self.nf * 1.55
+        w1 = max(fitlib.text_width(s_, self.nf) for s_ in lines) + 2 * px
+        h1 = (len(lines) - 1) * lh + self.nf + 2 * py
+        top = cy - h1 / 2
+        self.later.append(lambda: self.out.append(f'<line x1="{self.snap.point(from_x, cy)[0]:.1f}" y1="{cy}" x2="{x}" y2="{cy}" stroke="{BK}" stroke-width="2" stroke-dasharray="9 7"/>'))
+        self.out.append(f'<rect x="{x}" y="{top:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="4" fill="{WH}" stroke="{BK}" stroke-width="2"/>')
+        for i, s_ in enumerate(lines):
+            self.t(x + px, round(top + py + self.nf * 0.83 + i * lh, 1), s_, self.nf, False, "start")
 
     def band(self, x, y, w, h, label):
         self.out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="none" stroke="{BK}" stroke-width="1.5"/>')
         self.t(x + 23, y + 31, label, self.sf, True, "start", 'letter-spacing="1.5"')
 
     def path(self, pts, head=True, dash=False):
-        d = "M" + " L".join(f"{x},{y}" for x, y in pts)
+        self.later.append(lambda: self._path(self.snap.path(pts), head, dash))
+
+    def _path(self, pts, head, dash):
+        d = "M" + " L".join(f"{x:.1f},{y:.1f}" for x, y in pts)
         self.out.append(f'<path d="{d}" fill="none" stroke="{BK}" stroke-width="2.5" stroke-linejoin="round"'
                         + (' stroke-dasharray="9 7"' if dash else "") + (' marker-end="url(#ah)"' if head else "") + "/>")
 
@@ -118,6 +144,9 @@ class Chart:
             self.t(c0, r3 + s * 0.36, "[NEW] in a title = added since the original flowchart.svg (commits 74db529–a0134c7)", s, False, "start")
 
     def svg(self):
+        for draw in self.later:
+            draw()
+        self.later = []
         return "".join(self.out) + "</svg>"
 
 
@@ -301,4 +330,5 @@ if __name__ == "__main__":
         print("wrote", p.name)
         if args.png:
             render(p, p.with_suffix(".png"), w, h)
+            fitlib.trim(p.with_suffix(".png"), 20)  # the drawing plus one even white margin
             print("wrote", p.with_suffix(".png").name)

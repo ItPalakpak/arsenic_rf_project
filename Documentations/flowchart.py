@@ -13,6 +13,13 @@ import json
 import pathlib
 from xml.sax.saxutils import escape as E
 
+try:  # same folder; build_report.py puts Documentations/ on sys.path
+    import diagram_fit as fitlib
+except ImportError:  # run as a script from elsewhere
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import diagram_fit as fitlib
+
 SANS = "Arial, Helvetica, sans-serif"
 MONO = "'Courier New', monospace"
 CREAM = "#eee6d8"
@@ -22,6 +29,7 @@ W, H, OY = 1240, 2800, 80
 _BW = dict(ink="#000000", paper="#ffffff", muted="#000000", bg="#ffffff")
 THEMES = {"css": dict(_BW), "light": dict(_BW)}
 KEY_W = 4.5  # key steps: a thicker border instead of a colour
+PX, PY = 12, 8  # one small padding for every node: sides, top and bottom
 
 
 def elbow_path(pts, r=12):
@@ -47,6 +55,7 @@ def make_svg(meta=None, theme="css"):
     ink, paper = T["ink"], T["paper"]
     out = []
     add = out.append
+    snap, later = fitlib.Snap(), []  # connectors are drawn last, ends moved onto the compact nodes
 
     def t(x, y, s, size=13, bold=False, fill=None, anchor="middle", font=SANS, extra=""):
         add(f'<text x="{x}" y="{y}" font-family="{font}" font-size="{size}" font-weight="{700 if bold else 400}" '
@@ -57,42 +66,62 @@ def make_svg(meta=None, theme="css"):
         y = cy - total / 2
         for txt, size, bold, fill in items:
             y += size
-            t(cx, y - 2, txt, size, bold, fill, anchor)
+            t(cx, y - size * 0.17, txt, size, bold, fill, anchor)  # baseline: the cap height sits in the line box
             y += gap
 
     def arrow(pts, dash=False):
         d = ' stroke-dasharray="6 5"' if dash else ""
-        add(f'<path d="{elbow_path(pts)}" fill="none" stroke="{ink}" stroke-width="2"{d} marker-end="url(#ah)"/>')
+        later.append(lambda: add(f'<path d="{elbow_path(snap.path(pts))}" fill="none" stroke="{ink}" stroke-width="2"{d} marker-end="url(#ah)"/>'))
 
     def plain(pts):
-        add(f'<path d="{elbow_path(pts)}" fill="none" stroke="{ink}" stroke-width="2"/>')
+        later.append(lambda: add(f'<path d="{elbow_path(snap.path(pts))}" fill="none" stroke="{ink}" stroke-width="2"/>'))
+
+    def body(title, sub):
+        return [(title, 15, True, ink)] + ([(sub, 12.5, False, ink)] if sub else [])
+
+    def size(kind, items, gap=4, **kw):
+        tw, th = fitlib.block([(a, b, c) for a, b, c, _ in items], gap)
+        return fitlib.fit(kind, tw, th, PX, PY, **kw)
 
     def proc(cx, cy, w, h, title, sub=None, key=False):
-        add(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="5" '
+        items = body(title, sub)
+        w1, h1 = size("rect", items)
+        snap.add(cx, cy, w, h, w1, h1)
+        add(f'<rect x="{cx - w1 / 2:.1f}" y="{cy - h1 / 2:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="5" '
             f'fill="{paper}" stroke="{ink}" stroke-width="{KEY_W if key else 2}"/>')
-        lines(cx, cy, [(title, 15, True, ink)] + ([(sub, 12.5, False, ink)] if sub else []))
+        lines(cx, cy, items)
 
     def data(cx, cy, w, h, title, sub=None, sk=22):
-        x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
-        add(f'<polygon points="{x0 + sk},{y0} {x1},{y0} {x1 - sk},{y1} {x0},{y1}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
-        lines(cx, cy, [(title, 15, True, ink)] + ([(sub, 12.5, False, T["muted"])] if sub else []))
+        items = body(title, sub)
+        w1, h1 = size("para", items, slant=sk)
+        snap.add(cx, cy, w, h, w1, h1, inset=sk / 2)
+        x0, x1, y0, y1 = cx - w1 / 2, cx + w1 / 2, cy - h1 / 2, cy + h1 / 2
+        add(f'<polygon points="{x0 + sk:.1f},{y0:.1f} {x1:.1f},{y0:.1f} {x1 - sk:.1f},{y1:.1f} {x0:.1f},{y1:.1f}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
+        lines(cx, cy, items)
 
     def dec(cx, cy, w, h, items):
-        add(f'<polygon points="{cx},{cy - h / 2} {cx + w / 2},{cy} {cx},{cy + h / 2} {cx - w / 2},{cy}" '
+        w1, h1 = size("diamond", items, gap=3, ratio=w / h)
+        snap.add(cx, cy, w, h, w1, h1)
+        add(f'<polygon points="{cx},{cy - h1 / 2:.1f} {cx + w1 / 2:.1f},{cy} {cx},{cy + h1 / 2:.1f} {cx - w1 / 2:.1f},{cy}" '
             f'fill="{paper}" stroke="{ink}" stroke-width="2"/>')
         lines(cx, cy, items, gap=3)
 
     def term(cx, cy, w, h, text):  # start / end: an oval
-        add(f'<ellipse cx="{cx}" cy="{cy}" rx="{w / 2}" ry="{h / 2}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
-        t(cx, cy + 5, text, 15, True, ink)
+        items = [(text, 15, True, ink)]
+        w1, h1 = size("oval", items)
+        snap.add(cx, cy, w, h, w1, h1)
+        add(f'<ellipse cx="{cx}" cy="{cy}" rx="{w1 / 2:.1f}" ry="{h1 / 2:.1f}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
+        lines(cx, cy, items)
 
     def note(cy, text_lines, from_x, x=760, w=440):
-        h = len(text_lines) * 17 + 18
-        y = cy - h / 2
-        add(f'<line x1="{from_x}" y1="{cy}" x2="{x}" y2="{cy}" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>')
-        add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
-        for i, s in enumerate(text_lines):
-            t(x + 14, y + 22 + i * 17, s, 12.5, False, ink, "start")
+        lh = 17
+        w1 = max(fitlib.text_width(s_, 12.5) for s_ in text_lines) + 2 * PX
+        h1 = (len(text_lines) - 1) * lh + 12.5 + 2 * PY
+        y = cy - h1 / 2
+        later.append(lambda: add(f'<line x1="{snap.point(from_x, cy)[0]:.1f}" y1="{cy}" x2="{x}" y2="{cy}" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>'))
+        add(f'<rect x="{x}" y="{y:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="4" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
+        for i, s_ in enumerate(text_lines):
+            t(x + PX, y + PY + 12.5 * 0.83 + i * lh, s_, 12.5, False, ink, "start")
 
     def band(y0, y1, label):
         add(f'<rect x="14" y="{y0}" width="{W - 28}" height="{y1 - y0}" rx="6" fill="none" stroke="{ink}" stroke-width="1"/>')
@@ -210,6 +239,8 @@ def make_svg(meta=None, theme="css"):
     arrow([(cx, 2565), (cx, 2603)])
     term(cx, 2630, bw, 54, "END: where to test first")
 
+    for draw in later:  # connectors last, so their ends meet the compact nodes
+        draw()
     add("</g></svg>")
     return "".join(out)
 

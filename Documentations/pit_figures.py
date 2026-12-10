@@ -15,6 +15,8 @@ import pandas as pd
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Polygon
 from matplotlib.path import Path
 
+import diagram_fit as fitlib
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OUT = os.path.join(HERE, "pit_figures")
@@ -27,6 +29,7 @@ LIGHT = "#e8f1fc"
 BK, KEY_LW = "#000000", 4.0
 DIAGRAMS = {"fig01_preparation.png", "fig02_forest.png", "fig03_workflow.png", "fig04_architecture.png", "fig_tree_example.png"}
 ONLY = None  # set by --diagrams: redraw only the diagram figures
+RESULTS = os.path.join(ROOT, "outputs", "results.json")  # --results: draw from another run (e.g. the one the document quotes)
 
 plt.rcParams.update({
     "font.family": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 11, "text.color": INK, "axes.labelcolor": INK,
@@ -43,17 +46,39 @@ PLAIN = {  # plain names for the 11 clues
 }
 
 
+PENDING, SNAP = [], None  # diagram connectors wait until every box has its compact size
+PAD_X, PAD_Y = 8, 5      # one small padding around the text of every diagram box, in points
+MARGIN = 0.06            # white margin around every saved figure, in inches
+
+
 def save(fig, name):
+    global SNAP
+    for draw in PENDING:
+        draw()
+    PENDING.clear(); SNAP = None
     if ONLY is not None and name not in ONLY:
         plt.close(fig)
         return
-    fig.savefig(os.path.join(OUT, name), bbox_inches="tight", facecolor="white")
+    path = os.path.join(OUT, name)
+    fig.savefig(path, bbox_inches="tight", pad_inches=MARGIN, facecolor="white")
+    trim(path, round(MARGIN * fig.dpi))
     plt.close(fig)
     print("wrote", name)
 
 
+def trim(path, margin):
+    """Crop a saved PNG to its drawing plus one even white margin (matplotlib keeps empty axes area)."""
+    fitlib.trim(path, margin)
+
+
 def elbow(ax, pts, r=0.12, color=BK, lw=1.6, head=True, ls="-"):
-    """Arrow along orthogonal points (right angles only) with rounded corners: an elbow connector."""
+    """Arrow along orthogonal points (right angles only) with rounded corners: an elbow connector.
+    Drawn when the figure is saved, with its ends moved onto the compact boxes."""
+    PENDING.append(lambda: _elbow(ax, SNAP.path(pts) if SNAP else pts, r, color, lw, head, ls))
+
+
+def _elbow(ax, pts, r, color, lw, head, ls):
+    pts = [(float(x), float(y)) for x, y in pts]
     verts, codes = [pts[0]], [Path.MOVETO]
     for (x0, y0), (x1, y1), (x2, y2) in zip(pts, pts[1:], pts[2:]):
         a = min(r, (abs(x1 - x0) + abs(y1 - y0)) / 2, (abs(x2 - x1) + abs(y2 - y1)) / 2)
@@ -66,13 +91,57 @@ def elbow(ax, pts, r=0.12, color=BK, lw=1.6, head=True, ls="-"):
                                  mutation_scale=14, color=color, lw=lw, ls=ls, shrinkA=0, shrinkB=0))
 
 
+def _px(ax, pts):
+    """Points -> data units on this axis (x, y)."""
+    d = ax.figure.dpi / 72 * pts
+    (x0, y0), (x1, y1) = ax.transData.inverted().transform([(0, 0), (d, d)])
+    return abs(x1 - x0), abs(y1 - y0)
+
+
+def stack(ax, cx, cy, items, gap=3, ha="center"):
+    """Lines [(text, size, bold)] stacked and centred on (cx, cy); returns the text block's box in data units."""
+    r = ax.figure.canvas.get_renderer()
+    ts = [ax.text(cx, cy, s_, ha=ha, va="center", fontsize=fs, fontweight="bold" if b else "normal", color=BK,
+                  linespacing=1.3) for s_, fs, b in items]
+    hs = [t.get_window_extent(r).height for t in ts]
+    g = gap * ax.figure.dpi / 72
+    inv = ax.transData.inverted()
+    xd, yd = ax.transData.transform((cx, cy))
+    top = yd + (sum(hs) + g * (len(ts) - 1)) / 2
+    for t, h in zip(ts, hs):
+        t.set_position((cx, inv.transform((xd, top - h / 2))[1])); top -= h + g
+    bb = [t.get_window_extent(r).transformed(inv) for t in ts]
+    return min(b.x0 for b in bb), min(b.y0 for b in bb), max(b.x1 for b in bb), max(b.y1 for b in bb)
+
+
+def fit_box(ax, block, old, lw=2, slant=0.0, rs=0.08):
+    """Draw a box hugging `block` (x0, y0, x1, y1) with the small padding; remember old -> new for connectors.
+    slant > 0 draws a parallelogram (data in / out). Returns the new box."""
+    px, py = _px(ax, PAD_X)[0], _px(ax, PAD_Y)[1]
+    x0, y0, x1, y1 = block[0] - px - slant, block[1] - py, block[2] + px + slant, block[3] + py
+    if slant:
+        ax.add_patch(Polygon([(x0 + slant, y1), (x1, y1), (x1 - slant, y0), (x0, y0)], fc="white", ec=BK, lw=lw, zorder=0.9))
+    else:  # under the icons and text drawn before it
+        ax.add_patch(FancyBboxPatch((x0, y0), x1 - x0, y1 - y0, boxstyle=f"round,pad=0,rounding_size={rs}",
+                                    fc="white", ec=BK, lw=lw, zorder=0.9))
+    if SNAP is not None and old:
+        ox0, oy0, ox1, oy1 = old
+        SNAP.nodes.append(((ox0, oy0, ox1, oy1), (x0, y0, x1, y1), slant / 2 if slant else 0.0))
+    return x0, y0, x1, y1
+
+
+def snapping(tol=0.06):
+    global SNAP
+    SNAP = fitlib.Snap(tol)
+
+
 def flow(name, steps, title, rows=1, filled=()):
     """Boxes joined by arrows. steps = [(heading, detail)]. filled = key steps, drawn with a thick border."""
     per = -(-len(steps) // rows)
     w, h, gap = 3.0, 1.5, 0.7
     fig, ax = plt.subplots(figsize=(per * (w + gap) * 0.95, rows * 2.3 + 0.6))
     ax.set_xlim(-0.2, per * (w + gap)); ax.set_ylim(-rows * 2.2, 0.9); ax.axis("off")
-    ax.text(0, 0.55, title, fontsize=13, fontweight="bold", color=BK)
+    ttl = ax.text(0, 0.55, title, fontsize=13, fontweight="bold", color=BK, va="bottom")
     pos = []
     for i, (head, detail) in enumerate(steps):
         r, c = divmod(i, per)
@@ -80,18 +149,16 @@ def flow(name, steps, title, rows=1, filled=()):
             c = per - 1 - c
         x, y = c * (w + gap), -r * 2.2 - h
         on = i in filled
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
-                                    fc="white", ec=BK, lw=KEY_LW if on else 2))
-        ax.text(x + w / 2, y + h - 0.38, f"{i + 1}. {head}", ha="center", va="center",
-                fontsize=11.5, fontweight="bold", color=BK)
-        ax.text(x + w / 2, y + 0.55, detail, ha="center", va="center", fontsize=9.5,
-                color=BK, linespacing=1.35)
-        pos.append((x, y))
-    for (x1, y1), (x2, y2) in zip(pos, pos[1:]):
-        if y1 == y2:
-            a, b = ((x1 + w, y1 + h / 2), (x2, y2 + h / 2)) if x2 > x1 else ((x1, y1 + h / 2), (x2 + w, y2 + h / 2))
+        blk = stack(ax, x + w / 2, y + h / 2, [(f"{i + 1}. {head}", 11.5, True), (detail, 9.5, False)], gap=5)
+        pos.append(fit_box(ax, blk, None, lw=KEY_LW if on else 2))
+    ttl.set_position((min(p[0] for p in pos), max(p[3] for p in pos) + 0.3))  # title just above the compact boxes
+    for (a0, b0, a1, b1), (c0, d0, c1, d1) in zip(pos, pos[1:]):  # compact boxes: arrows from edge to edge
+        if abs((b0 + b1) - (d0 + d1)) < 0.5:  # same row
+            ym = (b0 + b1) / 2
+            a, b = ((a1, ym), (c0, ym)) if c0 > a1 else ((a0, ym), (c1, ym))
         else:
-            a, b = (x1 + w / 2, y1), (x2 + w / 2, y2 + h)
+            xm = (a0 + a1) / 2
+            a, b = (xm, b0), (xm, d1)
         elbow(ax, [a, b], color=BK)
     save(fig, name)
 
@@ -149,23 +216,37 @@ def architecture():
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc="none",
                                     ec=BK, lw=1.0))
         ax.text(x + 0.15, y + h - 0.25, label, fontsize=9.5, fontweight="bold", color=BK)
+    snapping()
     def box(x, y, w, h, head, detail, ic, on=False, data=False, stack=False):
-        if data:
-            sk = 0.18
-            ax.add_patch(Polygon([(x + sk, y + h), (x + w, y + h), (x + w - sk, y), (x, y)], fc="white", ec=BK, lw=2))
-        else:
-            ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
-                                        fc="white", ec=BK, lw=KEY_LW if on else 2))
-        col = BK
-        if stack:  # narrow boxes: icon above a centred title
-            icon(ax, ic, x + w / 2, y + h - 0.3, col)
-            ax.text(x + w / 2, y + h - 0.55, head, ha="center", va="top", fontsize=11, fontweight="bold", color=col)
-        else:      # wide boxes: icon at the left of the title
-            ix = x + (0.55 if data else 0.38)
-            icon(ax, ic, ix, y + h - 0.3, col)
-            ax.text(ix + 0.3, y + h - 0.3, head, ha="left", va="center", fontsize=11, fontweight="bold", color=col)
-        ax.text(x + w / 2, y + 0.14, detail, ha="center", va="bottom", fontsize=8.6,
-                color=BK, linespacing=1.4)
+        """Icon, title and detail packed together; the box hugs them with the small padding."""
+        r = fig.canvas.get_renderer()
+        inv = ax.transData.inverted()
+        cx, cy = x + w / 2, y + h / 2
+        if stack:  # narrow boxes: icon above a centred title above the detail
+            blk = globals()["stack"](ax, cx, cy, [(head, 11, True), (detail, 8.6, False)], gap=4)
+            isz = 0.34
+            shift = (isz + 0.06) / 2  # make room for the icon above, keep the whole block centred
+            for t in ax.texts[-2:]:
+                t.set_y(t.get_position()[1] - shift)
+            blk = (blk[0], blk[1] - shift, blk[2], blk[3] - shift)
+            icon(ax, ic, cx, blk[3] + 0.06 + isz / 2, BK)
+            blk = (min(blk[0], cx - isz / 2), blk[1], max(blk[2], cx + isz / 2), blk[3] + 0.06 + isz)
+        else:  # wide boxes: icon at the left of the title, detail centred below
+            blk = globals()["stack"](ax, cx, cy, [(head, 11, True), (detail, 8.6, False)], gap=5)
+            ht = ax.texts[-2]
+            hb = ht.get_window_extent(r).transformed(inv)
+            isz, ig = 0.34, 0.08
+            row_w = isz + ig + (hb.x1 - hb.x0)
+            left = cx - row_w / 2
+            ht.set_ha("left"); ht.set_x(left + isz + ig)
+            hy = (hb.y0 + hb.y1) / 2
+            db = ax.texts[-1].get_window_extent(r).transformed(inv)
+            lift = max(0.0, db.y1 + 0.06 - (hy - isz / 2))  # the icon is taller than the title: keep it clear of the detail
+            ht.set_y(ht.get_position()[1] + lift); hy += lift
+            icon(ax, ic, left + isz / 2, hy, BK)
+            hb = ht.get_window_extent(r).transformed(inv)
+            blk = (min(blk[0], left), blk[1], max(blk[2], hb.x1), max(blk[3], hy + isz / 2))
+        fit_box(ax, blk, (x, y, x + w, y + h), lw=KEY_LW if on else 2, slant=0.18 if data else 0.0, rs=0.1)
     def lab(x, y, t, ha="left"):
         ax.text(x, y, t, fontsize=8.6, color=BK, ha=ha, va="center", style="italic")
     ax.text(0.05, 7.4, "System architecture: local Python server and web report", fontsize=13, fontweight="bold", color=BK)
@@ -218,6 +299,7 @@ def example_tree(nodes):
     fig, ax = plt.subplots(figsize=(W * 1.0, top + 0.75))
     ax.set_xlim(0, W); ax.set_ylim(-0.1, top + 0.6); ax.axis("off")
     yof = lambda d: 1.75 * (dmax - d) + 0.15
+    snapping()
     unit = {"twi": "", "aridity": "", "temp": " °C", "clay_topsoil": "%", "fluvisols": "%", "pH_subsoil": "",
             "aet": " mm", "pet": " mm", "precip": " mm", "sand_subsoil": "%", "alpha_Priestley_Taylor": "%"}
     for i, nd in enumerate(nodes):
@@ -226,23 +308,18 @@ def example_tree(nodes):
         x, y, leaf = pos[i], yof(depth[i]), nd["l"] < 0
         w, h = (1.38, 0.95) if leaf else (2.85, 0.95)
         hot = leaf and nd["unsafe"] >= 0.3
-        ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
-                                    fc="white", ec=BK, lw=KEY_LW if hot else 1.8))
-        col = BK
+        old = (x - w / 2, y, x + w / 2, y + h)
         if leaf:
-            ax.text(x, y + 0.63, f"{nd['unsafe']:.0%} unsafe", ha="center", va="center", fontsize=10.5,
-                    fontweight="bold", color=col)
-            ax.text(x, y + 0.27, f"{nd['n']:,} places", ha="center", va="center", fontsize=8.8,
-                    color=BK)
+            blk = stack(ax, x, y + h / 2, [(f"{nd['unsafe']:.0%} unsafe", 10.5, True), (f"{nd['n']:,} places", 8.8, False)])
+            fit_box(ax, blk, old, lw=KEY_LW if hot else 1.8, rs=0.06)
         else:
             t = nd["t"] / 10 if nd["f"] == "pH_subsoil" else nd["t"]
             tv = f"{t:,.0f}" if t >= 100 else f"{t:.3g}"
             q = f"{PLAIN.get(nd['f'], nd['f']).split(' (')[0]} ≤ {tv}{unit.get(nd['f'], '')}?"
             if nd["f"] == "pH_subsoil":
                 q = f"Deep-soil pH ≤ {t:.1f}?"
-            ax.text(x, y + 0.64, q, ha="center", va="center", fontsize=9.6, fontweight="bold", color=BK)
-            ax.text(x, y + 0.28, f"{nd['n']:,} places · {nd['unsafe']:.0%} unsafe", ha="center", va="center",
-                    fontsize=8.6, color=BK)
+            blk = stack(ax, x, y + h / 2, [(q, 9.6, True), (f"{nd['n']:,} places · {nd['unsafe']:.0%} unsafe", 8.6, False)])
+            fit_box(ax, blk, old, lw=1.8, rs=0.06)
             for c, word in ((nd["l"], "yes"), (nd["r"], "no")):
                 cx, cy = pos[c], yof(depth[c]) + 0.95
                 mid = (y + cy) / 2
@@ -282,7 +359,7 @@ def class_balance(cb, m):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    r = json.load(open(os.path.join(ROOT, "outputs", "results.json"), encoding="utf-8"))
+    r = json.load(open(RESULTS, encoding="utf-8"))
     m = r["meta"]
     ranked = pd.read_csv(os.path.join(ROOT, "outputs", "ranked_wells.csv"), usecols=["risk_score", "above_threshold"])
     y, p = ranked["above_threshold"].values, ranked["risk_score"].values
@@ -301,11 +378,10 @@ def main():
 
     # Figure 2: how the forest scores one place (elbow connectors: one trunk line splits to every tree)
     fig, ax = plt.subplots(figsize=(10, 5.4)); ax.set_xlim(0, 10); ax.set_ylim(0, 5.9); ax.axis("off")
+    snapping()
     def box(x, y, w, h, text, on=False, size=10.5):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.1",
-                                    fc="white", ec=BK, lw=KEY_LW if on else 2))
-        ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size,
-                color=BK, linespacing=1.35)
+        blk = stack(ax, x + w / 2, y + h / 2, [(text, size, False)])
+        fit_box(ax, blk, (x, y, x + w, y + h), lw=KEY_LW if on else 2)
     box(2.5, 4.6, 5, 0.8, "One place: its 11 clues\n(rainfall, wet ground, river soils ...)")
     trees = [(0.2, "Tree 1"), (2.6, "Tree 2"), (5.4, "Tree 3"), (7.8, "Tree 100")]
     for x, t in trees:
@@ -322,8 +398,11 @@ def main():
     save(fig, "fig02_forest.png")
 
     architecture()
-    if r.get("example_tree"):
-        example_tree(r["example_tree"])
+    tree = r.get("example_tree")
+    if not tree:  # runs before the example tree existed: the tree is fitted on all places with seed 0, so the last run's matches
+        tree = json.load(open(os.path.join(ROOT, "outputs", "results.json"), encoding="utf-8")).get("example_tree")
+    if tree:
+        example_tree(tree)
     if r.get("class_balance"):
         class_balance(r["class_balance"], m)
 
@@ -447,4 +526,6 @@ if __name__ == "__main__":
     import sys
     if "--diagrams" in sys.argv:  # only the flow charts, architecture and tree (leave the data charts as they are)
         ONLY = DIAGRAMS
+    if "--results" in sys.argv:
+        RESULTS = sys.argv[sys.argv.index("--results") + 1]
     main()

@@ -167,8 +167,8 @@ ul.ref{margin:0;padding-left:20px}ul.ref li{margin-bottom:8px;max-width:72ch}
 
 /* figures and tables, numbered by views.js in reading order */
 .fig{margin:26px 0;min-width:0}
-.fig figcaption{font:400 .86rem/1.5 var(--ui);color:var(--muted);margin-top:12px;max-width:72ch}
-.fig.tfig figcaption{margin:0 0 10px}
+.fig figcaption{font:400 .86rem/1.5 var(--ui);color:var(--muted);margin-top:8px;max-width:72ch}
+.fig.tfig figcaption{margin:0 0 8px}
 .fn{color:var(--ink);font-weight:700;margin-right:.25em}
 .fig.box{margin:26px 0}
 
@@ -189,15 +189,15 @@ pre.fx b{color:var(--acc-d2);font-weight:600}
 .dual.sd .row{grid-template-columns:minmax(90px,190px) 1fr 112px}
 .rbox{margin-top:24px}
 #budbars .row{grid-template-columns:minmax(90px,190px) 1fr 70px}
-.leg{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font:500 .84rem var(--ui);margin-bottom:14px}
+.leg{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;font:500 .84rem var(--ui);margin-bottom:10px}
 .leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .lg-a{background:var(--accent)}.lg-b{background:var(--ink)}.mlg{background:var(--accent)}
 
 /* Overview dumbbell: hollow ring = random split, filled dot = unseen regions (distinguishable without colour) */
-.dleg{display:flex;gap:8px 22px;flex-wrap:wrap;font:500 .86rem var(--ui);margin-bottom:12px}
+.dleg{display:flex;gap:8px 22px;flex-wrap:wrap;font:500 .86rem var(--ui);margin-bottom:8px}
 .dd{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:8px}
 .dd.r{border:2.5px solid var(--ink);background:var(--paper)}.dd.u{background:var(--accent);box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--accent)}
-.dumb{display:grid;gap:4px;font-family:var(--ui);padding:14px 16px 8px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-1),var(--hi)}
+.dumb{display:grid;gap:2px;font-family:var(--ui);padding:8px 12px 4px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);box-shadow:var(--sh-1),var(--hi)}
 .db-row{display:grid;grid-template-columns:minmax(110px,210px) 1fr;gap:14px;align-items:center;min-height:52px}
 .db-l{font-size:.88rem;line-height:1.25;font-weight:600}
 .db-t{position:relative;height:44px}
@@ -218,7 +218,7 @@ pre.fx b{color:var(--acc-d2);font-weight:600}
 .seg-s .toggle{min-height:44px;padding:8px 12px;font-size:.82rem;border-color:transparent;background:transparent;box-shadow:none}
 .seg-s .toggle:hover{transform:none;background:var(--accent-soft);box-shadow:none}
 .seg-s .toggle.on,.seg-s .toggle[aria-pressed="true"]{background:var(--card);color:var(--accent);border-color:var(--line);box-shadow:var(--sh-1),var(--hi)}
-.well{position:relative;border-radius:12px;background:var(--well);padding:6px;box-shadow:inset 0 2px 8px rgba(0,0,0,.16),inset 0 0 0 1px var(--line)}
+.well{position:relative;border-radius:12px;background:var(--well);padding:4px;box-shadow:inset 0 2px 8px rgba(0,0,0,.16),inset 0 0 0 1px var(--line)}
 #map{border-radius:8px}
 #map rect[data-i]{cursor:crosshair}#map rect.on{stroke:var(--ink);stroke-width:2.5;stroke-opacity:1}#map rect.hot{stroke:var(--ink);stroke-width:2;stroke-opacity:1}
 #mapbox[data-mode]:not([data-mode="0"]) .hx{display:none}
@@ -243,7 +243,7 @@ svg.defs{position:absolute;width:0;height:0;overflow:hidden}
 
 /* flowchart and tree */
 /* diagrams are white figures with black lines and text in every theme */
-.fc{border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;background:#fff;color:#000;box-shadow:var(--sh-1)}
+.fc{border:1px solid var(--line);border-radius:12px;padding:8px;overflow-x:auto;background:#fff;color:#000;box-shadow:var(--sh-1)}
 .fc svg{display:block;width:100%;min-width:760px;height:auto}
 .fc.tree svg{min-width:900px}
 
