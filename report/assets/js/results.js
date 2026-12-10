@@ -44,13 +44,13 @@ var UN={temp:' °C',clay_topsoil:'%',fluvisols:'%',aet:' mm',pet:' mm',precip:' 
 var elb=function(x0,y0,x1,y1){var my=(y0+y1)/2,r=Math.min(10,Math.abs(x1-x0)/2),s=x1>x0?1:-1;
 return 'M'+x0+','+y0+' L'+x0+','+(my-r)+' Q'+x0+','+my+' '+(x0+s*r)+','+my+' L'+(x1-s*r)+','+my+' Q'+x1+','+my+' '+x1+','+(my+r)+' L'+x1+','+y1};
 TR.forEach(function(n,i){if(!(i in dp))return;var x=X(i),y=Y(i),leaf=n.l<0,w=leaf?CW-14:Math.min(CW*1.9,250),hot=leaf&&n.unsafe>=.3;
-if(!leaf)[[n.l,'yes'],[n.r,'no']].forEach(function(c){var cx=X(c[0]),cy=Y(c[0]);ts+='<path d="'+elb(x,y+BH,cx,cy)+'" fill="none" stroke="var(--ink)" stroke-width="2" marker-end="url(#tah)"/><text x="'+(x+cx)/2+'" y="'+((y+BH+cy)/2-6)+'" font-size="12" font-style="italic" fill="var(--muted)" text-anchor="middle">'+c[1]+'</text>'});
-ts+='<rect x="'+(x-w/2)+'" y="'+y+'" width="'+w+'" height="'+BH+'" rx="6" fill="'+(hot?'var(--accent)':'var(--paper)')+'" stroke="var(--ink)" stroke-width="2"/>';
-var fg=hot?'var(--accent-ink)':'var(--ink)',q;
+if(!leaf)[[n.l,'yes'],[n.r,'no']].forEach(function(c){var cx=X(c[0]),cy=Y(c[0]);ts+='<path d="'+elb(x,y+BH,cx,cy)+'" fill="none" stroke="#000" stroke-width="2" marker-end="url(#tah)"/><text x="'+(x+cx)/2+'" y="'+((y+BH+cy)/2-6)+'" font-size="12" font-style="italic" fill="#000" text-anchor="middle">'+c[1]+'</text>'});
+ts+='<rect x="'+(x-w/2)+'" y="'+y+'" width="'+w+'" height="'+BH+'" rx="6" fill="#fff" stroke="#000" stroke-width="'+(hot?4.5:2)+'"/>';
+var fg='#000',q;
 if(leaf){q=Math.round(n.unsafe*100)+'% unsafe'}else{var tv=n.f==='pH_subsoil'?(n.t/10).toFixed(1):(n.t>=100?Math.round(n.t).toLocaleString():n.t);q=(n.f==='pH_subsoil'?'Subsoil pH':(FN[n.f]||n.f).replace(/ \(.*\)/,''))+' ≤ '+tv+(UN[n.f]||'')+'?'}
 ts+='<text x="'+x+'" y="'+(y+24)+'" font-size="13.5" font-weight="700" fill="'+fg+'" text-anchor="middle">'+esc(q)+'</text>';
-ts+='<text x="'+x+'" y="'+(y+44)+'" font-size="12" fill="'+(hot?'var(--accent-ink)':'var(--muted)')+'" text-anchor="middle">'+n.n.toLocaleString()+' places'+(leaf?'':' · '+Math.round(n.unsafe*100)+'% unsafe')+'</text>'});
-$('tree').innerHTML='<svg viewBox="0 0 '+TW+' '+TH+'" role="img" aria-label="Example decision tree with '+lv.length+' end groups" font-family="Arial, Helvetica, sans-serif"><defs><marker id="tah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink)"/></marker></defs>'+ts+'</svg>';
+ts+='<text x="'+x+'" y="'+(y+44)+'" font-size="12" fill="#000" text-anchor="middle">'+n.n.toLocaleString()+' places'+(leaf?'':' · '+Math.round(n.unsafe*100)+'% unsafe')+'</text>'});
+$('tree').innerHTML='<svg viewBox="0 0 '+TW+' '+TH+'" role="img" aria-label="Example decision tree with '+lv.length+' end groups" font-family="Arial, Helvetica, sans-serif"><defs><marker id="tah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs><rect width="'+TW+'" height="'+TH+'" fill="#fff"/>'+ts+'</svg>';
 var TB=(B||[]).filter(function(b){return /decision tree/i.test(b[0])}),RF=(B||[])[0];
 $('treenote').textContent=TB.length&&RF?'On unseen regions, one pruned tree scores ROC-AUC '+f3(TB[0][1])+(TB[1]?' and one unpruned tree '+f3(TB[1][1]):'')+', against '+f3(RF[1])+' for the forest (see Results). One tree changes a lot when the data changes a little; averaging many trees fixes that.':''}
 })();/*/RESULTS*/

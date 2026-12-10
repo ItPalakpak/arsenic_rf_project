@@ -17,12 +17,11 @@ SANS = "Arial, Helvetica, sans-serif"
 MONO = "'Courier New', monospace"
 CREAM = "#eee6d8"
 W, H, OY = 1240, 2800, 80
-THEMES = {
-    "css": dict(ink="var(--ink)", paper="var(--paper)", accent="var(--accent)", aink="var(--accent-ink)",
-                tile="var(--tile)", muted="var(--muted)", bg=None),
-    "light": dict(ink="#201b17", paper="#ffffff", accent="#1547c5", aink="#ffffff",
-                  tile="#120f0a", muted="#6a6357", bg="#ffffff"),
-}
+# One look everywhere (page, documents, dark mode): white nodes, solid black borders, black text.
+# "css" is the copy drawn into the web page (no fixed size); "light" is the file for documents.
+_BW = dict(ink="#000000", paper="#ffffff", muted="#000000", bg="#ffffff")
+THEMES = {"css": dict(_BW), "light": dict(_BW)}
+KEY_W = 4.5  # key steps: a thicker border instead of a colour
 
 
 def elbow_path(pts, r=12):
@@ -45,7 +44,7 @@ def make_svg(meta=None, theme="css"):
     pos = round(m.get("positive_rate", 0.191) * 100)
     cut = m.get("best_f1_cutoff", 0.19)
     reps = m.get("repeats", 1)
-    ink, paper, acc = T["ink"], T["paper"], T["accent"]
+    ink, paper = T["ink"], T["paper"]
     out = []
     add = out.append
 
@@ -70,9 +69,8 @@ def make_svg(meta=None, theme="css"):
 
     def proc(cx, cy, w, h, title, sub=None, key=False):
         add(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="5" '
-            f'fill="{acc if key else paper}" stroke="{ink}" stroke-width="2"/>')
-        fg = T["aink"] if key else ink
-        lines(cx, cy, [(title, 15, True, fg)] + ([(sub, 12.5, False, fg if key else T["muted"])] if sub else []))
+            f'fill="{paper}" stroke="{ink}" stroke-width="{KEY_W if key else 2}"/>')
+        lines(cx, cy, [(title, 15, True, ink)] + ([(sub, 12.5, False, ink)] if sub else []))
 
     def data(cx, cy, w, h, title, sub=None, sk=22):
         x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
@@ -84,22 +82,21 @@ def make_svg(meta=None, theme="css"):
             f'fill="{paper}" stroke="{ink}" stroke-width="2"/>')
         lines(cx, cy, items, gap=3)
 
-    def term(cx, cy, w, h, text):
-        add(f'<rect x="{cx - w / 2}" y="{cy - h / 2}" width="{w}" height="{h}" rx="{h / 2}" fill="{T["tile"]}" stroke="{ink}" stroke-width="2"/>')
-        t(cx, cy + 5, text, 15, True, CREAM)
+    def term(cx, cy, w, h, text):  # start / end: an oval
+        add(f'<ellipse cx="{cx}" cy="{cy}" rx="{w / 2}" ry="{h / 2}" fill="{paper}" stroke="{ink}" stroke-width="2"/>')
+        t(cx, cy + 5, text, 15, True, ink)
 
     def note(cy, text_lines, from_x, x=760, w=440):
         h = len(text_lines) * 17 + 18
         y = cy - h / 2
         add(f'<line x1="{from_x}" y1="{cy}" x2="{x}" y2="{cy}" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>')
-        add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="none" stroke="{ink}" stroke-width="1.5" stroke-dasharray="5 4" opacity=".75"/>')
+        add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
         for i, s in enumerate(text_lines):
             t(x + 14, y + 22 + i * 17, s, 12.5, False, ink, "start")
 
     def band(y0, y1, label):
-        add(f'<rect x="14" y="{y0}" width="{W - 28}" height="{y1 - y0}" rx="6" fill="{acc}" fill-opacity=".05" '
-            f'stroke="{acc}" stroke-opacity=".45" stroke-width="1.5" stroke-dasharray="8 5"/>')
-        t(30, y0 + 24, label, 12, True, acc, "start", MONO, 'letter-spacing="2"')
+        add(f'<rect x="14" y="{y0}" width="{W - 28}" height="{y1 - y0}" rx="6" fill="none" stroke="{ink}" stroke-width="1"/>')
+        t(30, y0 + 24, label, 12, True, ink, "start", SANS, 'letter-spacing="1.5"')
 
     cx, bw = 470, 400
     add(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
@@ -107,8 +104,7 @@ def make_svg(meta=None, theme="css"):
         + f'role="img" aria-label="Flowchart of the Random Forest pipeline for groundwater arsenic risk">')
     add(f'<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">'
         f'<path d="M0,0 L10,5 L0,10 z" fill="{ink}"/></marker></defs>')
-    if T["bg"]:
-        add(f'<rect width="{W}" height="{H}" fill="{T["bg"]}"/>')
+    add(f'<rect width="{W}" height="{H}" fill="{T["bg"]}"/>')
     t(30, 44, "Random Forest pipeline: groundwater arsenic risk", 26, True, ink, "start")
     t(30, 68, "From the Eawag data set to a ranked list of where to test first", 13.5, False, T["muted"], "start")
     add(f'<g transform="translate(0,{OY})">')
@@ -116,12 +112,13 @@ def make_svg(meta=None, theme="css"):
     # legend
     add(f'<rect x="760" y="22" width="440" height="100" rx="4" fill="none" stroke="{ink}" stroke-width="1.5"/>')
     lx = [775, 895, 1015]
-    add(f'<rect x="{lx[0]}" y="36" width="38" height="18" rx="9" fill="{T["tile"]}" stroke="{ink}" stroke-width="1.5"/>')
+    add(f'<ellipse cx="{lx[0] + 19}" cy="45" rx="19" ry="10" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
     add(f'<rect x="{lx[1]}" y="36" width="38" height="18" rx="3" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
     add(f'<polygon points="{lx[2] + 8},36 {lx[2] + 38},36 {lx[2] + 30},54 {lx[2]},54" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
     add(f'<polygon points="{lx[0] + 19},76 {lx[0] + 38},89 {lx[0] + 19},102 {lx[0]},89" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
-    add(f'<rect x="{lx[1]}" y="78" width="38" height="18" rx="3" fill="none" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 3"/>')
-    add(f'<rect x="{lx[2]}" y="78" width="38" height="18" rx="3" fill="{acc}" stroke="{ink}" stroke-width="1.5"/>')
+    add(f'<rect x="{lx[1]}" y="78" width="38" height="18" rx="3" fill="{paper}" stroke="{ink}" stroke-width="1.2"/>')
+    add(f'<line x1="{lx[1] - 14}" y1="87" x2="{lx[1]}" y2="87" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 3"/>')
+    add(f'<rect x="{lx[2]}" y="78" width="38" height="18" rx="3" fill="{paper}" stroke="{ink}" stroke-width="{KEY_W}"/>')
     for x, y, s in ((lx[0], 50, "Start / end"), (lx[1], 50, "Process"), (lx[2], 50, "Data in / out"),
                     (lx[0], 93, "Decision"), (lx[1], 93, "Note"), (lx[2], 93, "Key step")):
         t(x + 46, y, s, 12, False, ink, "start")

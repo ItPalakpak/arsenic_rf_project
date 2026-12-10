@@ -22,6 +22,11 @@ OUT = os.path.join(HERE, "pit_figures")
 # reference palette (dataviz skill, light mode): slot 1 blue, slot 2 orange; grays for context
 BLUE, ORANGE, GRAY, INK, MUTED = "#257de0", "#f47230", "#9c9c9c", "#191919", "#666666"
 LIGHT = "#e8f1fc"
+# diagrams (flow charts, architecture, tree): white nodes, solid black borders, black text, no colour fills;
+# a key step gets a thicker border instead of a colour
+BK, KEY_LW = "#000000", 4.0
+DIAGRAMS = {"fig01_preparation.png", "fig02_forest.png", "fig03_workflow.png", "fig04_architecture.png", "fig_tree_example.png"}
+ONLY = None  # set by --diagrams: redraw only the diagram figures
 
 plt.rcParams.update({
     "font.family": ["Arial", "Liberation Sans", "DejaVu Sans"], "font.size": 11, "text.color": INK, "axes.labelcolor": INK,
@@ -39,12 +44,15 @@ PLAIN = {  # plain names for the 11 clues
 
 
 def save(fig, name):
+    if ONLY is not None and name not in ONLY:
+        plt.close(fig)
+        return
     fig.savefig(os.path.join(OUT, name), bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", name)
 
 
-def elbow(ax, pts, r=0.12, color=INK, lw=1.6, head=True, ls="-"):
+def elbow(ax, pts, r=0.12, color=BK, lw=1.6, head=True, ls="-"):
     """Arrow along orthogonal points (right angles only) with rounded corners: an elbow connector."""
     verts, codes = [pts[0]], [Path.MOVETO]
     for (x0, y0), (x1, y1), (x2, y2) in zip(pts, pts[1:], pts[2:]):
@@ -59,12 +67,12 @@ def elbow(ax, pts, r=0.12, color=INK, lw=1.6, head=True, ls="-"):
 
 
 def flow(name, steps, title, rows=1, filled=()):
-    """Boxes joined by arrows. steps = [(heading, detail)]. filled = indexes drawn in blue."""
+    """Boxes joined by arrows. steps = [(heading, detail)]. filled = key steps, drawn with a thick border."""
     per = -(-len(steps) // rows)
     w, h, gap = 3.0, 1.5, 0.7
     fig, ax = plt.subplots(figsize=(per * (w + gap) * 0.95, rows * 2.3 + 0.6))
     ax.set_xlim(-0.2, per * (w + gap)); ax.set_ylim(-rows * 2.2, 0.9); ax.axis("off")
-    ax.text(0, 0.55, title, fontsize=13, fontweight="bold")
+    ax.text(0, 0.55, title, fontsize=13, fontweight="bold", color=BK)
     pos = []
     for i, (head, detail) in enumerate(steps):
         r, c = divmod(i, per)
@@ -73,19 +81,18 @@ def flow(name, steps, title, rows=1, filled=()):
         x, y = c * (w + gap), -r * 2.2 - h
         on = i in filled
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
-                                    fc=BLUE if on else "white", ec=BLUE, lw=2))
-        col = "white" if on else INK
+                                    fc="white", ec=BK, lw=KEY_LW if on else 2))
         ax.text(x + w / 2, y + h - 0.38, f"{i + 1}. {head}", ha="center", va="center",
-                fontsize=11.5, fontweight="bold", color=col)
+                fontsize=11.5, fontweight="bold", color=BK)
         ax.text(x + w / 2, y + 0.55, detail, ha="center", va="center", fontsize=9.5,
-                color="white" if on else MUTED, linespacing=1.35)
+                color=BK, linespacing=1.35)
         pos.append((x, y))
     for (x1, y1), (x2, y2) in zip(pos, pos[1:]):
         if y1 == y2:
             a, b = ((x1 + w, y1 + h / 2), (x2, y2 + h / 2)) if x2 > x1 else ((x1, y1 + h / 2), (x2 + w, y2 + h / 2))
         else:
             a, b = (x1 + w / 2, y1), (x2 + w / 2, y2 + h)
-        elbow(ax, [a, b])
+        elbow(ax, [a, b], color=BK)
     save(fig, name)
 
 
@@ -106,7 +113,7 @@ def icon(ax, kind, cx, cy, col, s=0.17):
         for k, kx in enumerate((0.4, -0.35, 0.15)):
             y = cy + s * 0.65 - k * s * 0.65
             ax.plot([cx - s, cx + s], [y, y], color=col, lw=lw)
-            ax.add_patch(Circle((cx + kx * s, y), s * 0.2, fc="white" if col == INK else BLUE, ec=col, lw=lw, zorder=5))
+            ax.add_patch(Circle((cx + kx * s, y), s * 0.2, fc="white", ec=col, lw=lw, zorder=5))
     elif kind == "server":
         for k in range(2):
             y = cy - s * 0.85 + k * s * 0.9
@@ -139,17 +146,17 @@ def architecture():
     """Figure 4: system architecture. Every connector runs along right angles (elbow connectors)."""
     fig, ax = plt.subplots(figsize=(10, 7.6)); ax.set_xlim(0, 10); ax.set_ylim(0, 7.6); ax.axis("off")
     def band(x, y, w, h, label):
-        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc=LIGHT,
-                                    ec=BLUE, lw=1.4, ls=(0, (5, 3))))
-        ax.text(x + 0.15, y + h - 0.25, label, fontsize=9.5, fontweight="bold", color=BLUE, family="monospace")
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.08", fc="none",
+                                    ec=BK, lw=1.0))
+        ax.text(x + 0.15, y + h - 0.25, label, fontsize=9.5, fontweight="bold", color=BK)
     def box(x, y, w, h, head, detail, ic, on=False, data=False, stack=False):
         if data:
             sk = 0.18
-            ax.add_patch(Polygon([(x + sk, y + h), (x + w, y + h), (x + w - sk, y), (x, y)], fc="white", ec=INK, lw=2))
+            ax.add_patch(Polygon([(x + sk, y + h), (x + w, y + h), (x + w - sk, y), (x, y)], fc="white", ec=BK, lw=2))
         else:
             ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
-                                        fc=BLUE if on else "white", ec=BLUE if on else INK, lw=2))
-        col = "white" if on else INK
+                                        fc="white", ec=BK, lw=KEY_LW if on else 2))
+        col = BK
         if stack:  # narrow boxes: icon above a centred title
             icon(ax, ic, x + w / 2, y + h - 0.3, col)
             ax.text(x + w / 2, y + h - 0.55, head, ha="center", va="top", fontsize=11, fontweight="bold", color=col)
@@ -158,10 +165,10 @@ def architecture():
             icon(ax, ic, ix, y + h - 0.3, col)
             ax.text(ix + 0.3, y + h - 0.3, head, ha="left", va="center", fontsize=11, fontweight="bold", color=col)
         ax.text(x + w / 2, y + 0.14, detail, ha="center", va="bottom", fontsize=8.6,
-                color="white" if on else MUTED, linespacing=1.4)
+                color=BK, linespacing=1.4)
     def lab(x, y, t, ha="left"):
-        ax.text(x, y, t, fontsize=8.6, color=MUTED, ha=ha, va="center", style="italic")
-    ax.text(0.05, 7.4, "System architecture: local Python server and web report", fontsize=13, fontweight="bold")
+        ax.text(x, y, t, fontsize=8.6, color=BK, ha=ha, va="center", style="italic")
+    ax.text(0.05, 7.4, "System architecture: local Python server and web report", fontsize=13, fontweight="bold", color=BK)
     band(0.05, 2.25, 2.6, 4.75, "USERS")
     band(3.0, 4.75, 6.95, 2.25, "WEB PAGE · report.html")
     band(3.0, 2.25, 6.95, 2.3, "LOCAL SERVER · serve.py")
@@ -220,30 +227,30 @@ def example_tree(nodes):
         w, h = (1.38, 0.95) if leaf else (2.85, 0.95)
         hot = leaf and nd["unsafe"] >= 0.3
         ax.add_patch(FancyBboxPatch((x - w / 2, y), w, h, boxstyle="round,pad=0,rounding_size=0.1",
-                                    fc=BLUE if hot else ("white" if leaf else LIGHT), ec=BLUE, lw=1.8))
-        col = "white" if hot else INK
+                                    fc="white", ec=BK, lw=KEY_LW if hot else 1.8))
+        col = BK
         if leaf:
             ax.text(x, y + 0.63, f"{nd['unsafe']:.0%} unsafe", ha="center", va="center", fontsize=10.5,
                     fontweight="bold", color=col)
             ax.text(x, y + 0.27, f"{nd['n']:,} places", ha="center", va="center", fontsize=8.8,
-                    color="white" if hot else MUTED)
+                    color=BK)
         else:
             t = nd["t"] / 10 if nd["f"] == "pH_subsoil" else nd["t"]
             tv = f"{t:,.0f}" if t >= 100 else f"{t:.3g}"
             q = f"{PLAIN.get(nd['f'], nd['f']).split(' (')[0]} ≤ {tv}{unit.get(nd['f'], '')}?"
             if nd["f"] == "pH_subsoil":
                 q = f"Deep-soil pH ≤ {t:.1f}?"
-            ax.text(x, y + 0.64, q, ha="center", va="center", fontsize=9.6, fontweight="bold", color=INK)
+            ax.text(x, y + 0.64, q, ha="center", va="center", fontsize=9.6, fontweight="bold", color=BK)
             ax.text(x, y + 0.28, f"{nd['n']:,} places · {nd['unsafe']:.0%} unsafe", ha="center", va="center",
-                    fontsize=8.6, color=MUTED)
+                    fontsize=8.6, color=BK)
             for c, word in ((nd["l"], "yes"), (nd["r"], "no")):
                 cx, cy = pos[c], yof(depth[c]) + 0.95
                 mid = (y + cy) / 2
-                elbow(ax, [(x, y), (x, mid), (cx, mid), (cx, cy)], r=0.1, lw=1.4)
-                ax.text((x + cx) / 2, mid + 0.09, word, ha="center", fontsize=8.8, color=MUTED, style="italic")
+                elbow(ax, [(x, y), (x, mid), (cx, mid), (cx, cy)], r=0.1, lw=1.4, color=BK)
+                ax.text((x + cx) / 2, mid + 0.09, word, ha="center", fontsize=8.8, color=BK, style="italic")
     ax.text(0, top + 0.35, "One real decision tree from our data (3 questions deep)",
-            fontsize=13, fontweight="bold")
-    ax.text(W, top + 0.35, "filled = 30% or more unsafe", ha="right", fontsize=9.5, color=MUTED)
+            fontsize=13, fontweight="bold", color=BK)
+    ax.text(W, top + 0.35, "thick border = 30% or more unsafe", ha="right", fontsize=9.5, color=BK)
     save(fig, "fig_tree_example.png")
 
 
@@ -296,9 +303,9 @@ def main():
     fig, ax = plt.subplots(figsize=(10, 5.4)); ax.set_xlim(0, 10); ax.set_ylim(0, 5.9); ax.axis("off")
     def box(x, y, w, h, text, on=False, size=10.5):
         ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.1",
-                                    fc=BLUE if on else "white", ec=BLUE, lw=2))
+                                    fc="white", ec=BK, lw=KEY_LW if on else 2))
         ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size,
-                color="white" if on else INK, linespacing=1.35)
+                color=BK, linespacing=1.35)
     box(2.5, 4.6, 5, 0.8, "One place: its 11 clues\n(rainfall, wet ground, river soils ...)")
     trees = [(0.2, "Tree 1"), (2.6, "Tree 2"), (5.4, "Tree 3"), (7.8, "Tree 100")]
     for x, t in trees:
@@ -306,12 +313,12 @@ def main():
         elbow(ax, [(5, 4.6), (5, 4.15), (x + 1.0, 4.15), (x + 1.0, 3.7)] if abs(x + 1 - 5) > 0.05 else [(5, 4.6), (5, 3.7)])
         elbow(ax, [(x + 1.0, 2.75), (x + 1.0, 2.4), (5, 2.4), (5, 2.05)], head=False)
     elbow(ax, [(5, 2.4), (5, 2.05)])
-    ax.text(5.0, 3.2, ". . .", ha="center", fontsize=16, color=MUTED)
+    ax.text(5.0, 3.2, ". . .", ha="center", fontsize=16, color=BK)
     box(2.5, 1.25, 5, 0.8, "Average of the 100 tree scores = risk score (0 to 1)", on=True)
     box(0.3, 0.05, 4.4, 0.8, f"Score at or above {cut:g}?\nPut the place on the 'test first' list", size=9.5)
     box(5.3, 0.05, 4.4, 0.8, "Calibration curve turns the score\ninto a chance (for example 0.50 → 24%)", size=9.5)
     elbow(ax, [(5, 1.25), (5, 1.05), (2.5, 1.05), (2.5, 0.85)]); elbow(ax, [(5, 1.25), (5, 1.05), (7.5, 1.05), (7.5, 0.85)])
-    ax.text(0, 5.75, "How the Random Forest scores one place", fontsize=13, fontweight="bold")
+    ax.text(0, 5.75, "How the Random Forest scores one place", fontsize=13, fontweight="bold", color=BK)
     save(fig, "fig02_forest.png")
 
     architecture()
@@ -437,4 +444,7 @@ def main():
 
 
 if __name__ == "__main__":
+    import sys
+    if "--diagrams" in sys.argv:  # only the flow charts, architecture and tree (leave the data charts as they are)
+        ONLY = DIAGRAMS
     main()

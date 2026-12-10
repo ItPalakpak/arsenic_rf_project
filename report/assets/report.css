@@ -238,7 +238,8 @@ svg.defs{position:absolute;width:0;height:0;overflow:hidden}
 #tip b{color:var(--accent);font:700 1rem var(--ui)}#tip span{color:var(--muted)}#tip strong{display:block;font-size:.92rem;margin-bottom:2px}
 
 /* flowchart and tree */
-.fc{border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;background:var(--paper);box-shadow:inset 0 1px 3px rgba(0,0,0,.06)}
+/* diagrams are white figures with black lines and text in every theme */
+.fc{border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;background:#fff;color:#000;box-shadow:var(--sh-1)}
 .fc svg{display:block;width:100%;min-width:760px;height:auto}
 .fc.tree svg{min-width:900px}
 
