@@ -28,10 +28,16 @@ function fill(){var ia=sa.selectedIndex,ib=sb.selectedIndex;sa.innerHTML=sb.inne
 document.getElementById('hsave').onclick=function(){var b=this,B=R[sb.selectedIndex],st=document.getElementById('hsaved'),nt=document.getElementById('hnote').value;b.disabled=true;st.textContent='Saving…';
 fetch('/runs/'+B.id+'/note',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({note:nt})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){b.disabled=false;
 if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}B.note=nt.trim();fill();draw();st.textContent='Saved.'}).catch(function(){b.disabled=false;st.textContent='Save failed. Is serve.py still running?'})};
+// export the A/B table exactly as shown; the guard stops Excel running a note as a formula
+document.getElementById('hcmp').onclick=function(){var q=function(v){v=String(v).replace(/\u2212/g,'-');if(/^[=+@\t\r]/.test(v)||/^-[^0-9.]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+var A=R[sa.selectedIndex],B=R[sb.selectedIndex],rows=[['Item','Run A ('+A.id+')','Run B ('+B.id+')','B - A']];
+[].forEach.call(wrap.querySelectorAll('tbody tr'),function(tr){var c=[].map.call(tr.cells,function(x){return x.textContent});rows.push(tr.classList.contains('grp')?[c[0],'','','']:c)});
+var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\n')],{type:'text/csv'}));
+a.download='compare_'+A.id+'_vs_'+B.id+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)};
 fetch('/runs',{cache:'no-store'}).then(function(r){return r.json()}).then(function(list){R=list;
 if(!R.length){cap.textContent='No saved runs yet. Click "Run experiment" at the top; each finished run is saved here.';return}
 fill();sa.selectedIndex=Math.min(1,R.length-1);sb.selectedIndex=0;
 for(var i=0;i<R.length;i++)if(R[i].id===ARCH)sa.selectedIndex=i;
 cap.textContent=R.length+' saved run'+(R.length>1?'s':'')+', newest first. Pick two runs to compare. B − A is the change: green is better, red is worse. "Open" shows that run’s full page.';
-pick.classList.remove('off');wrap.classList.remove('off');document.getElementById('hnotebox').classList.remove('off');sa.onchange=sb.onchange=draw;draw()
+pick.classList.remove('off');wrap.classList.remove('off');document.getElementById('hexp').classList.remove('off');document.getElementById('hnotebox').classList.remove('off');sa.onchange=sb.onchange=draw;draw()
 }).catch(function(){cap.textContent='Run history needs the local server: run python serve.py, then open http://localhost:8000.'})})();/*/HISTORY*/

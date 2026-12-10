@@ -122,10 +122,12 @@
 <h3>2 · How one tree decides</h3><pre class="fx">G = 1 − Σₖ pₖ²
 ΔG = G(parent) − (n_L / n)·G(left) − (n_R / n)·G(right)</pre>
 <p class="pw"><b>In plain words:</b> A decision tree asks yes/no questions about a place, such as "is the ground very wet?". G (Gini impurity) measures how mixed safe and unsafe places are in a group: 0 means all one kind. Σ means "add up", and pₖ is the share of each kind. A good question splits a mixed group into cleaner groups; ΔG is how much cleaner. n is the number of places in a group, n_L and n_R the numbers in the left and right groups.</p>
+<div class="box" id="treebox" style="margin-bottom:26px"><h3>One real tree from this data</h3><p class="small">A single decision tree, 3 questions deep, fitted on all places. Start at the top and follow a place down: “yes” goes left, “no” goes right. Each box shows how many places reach it and how many of them are unsafe; filled boxes hold 30% or more unsafe places. The forest grows <span data-m="trees">100</span> much deeper trees like this, each on its own random sample, and averages them (step 3).</p><div class="fc tree" id="tree"></div><p class="small" id="treenote"></p></div>
 <h3>3 · Many trees vote</h3><pre class="fx">P̂(y=1 | x) = (1 / T) · Σₜ pₜ(x)        T = number of trees</pre>
 <p class="pw"><b>In plain words:</b> Each tree makes its own guess and the forest averages them. T is the number of trees, pₜ(x) is tree t's guess for place x, and P̂ (the hat means "estimated") is the final risk score. Because of the weights in step 4 it ranks places but is not a percent chance. Averaging many trees makes the answer steadier than any single tree.</p>
 <h3>4 · Balancing the two groups</h3><pre class="fx">w_c = n / (2 · n_c)        c ∈ {0, 1}</pre>
 <p class="pw"><b>In plain words:</b> Only about <span data-m="pct">19</span>% of places are unsafe, so a lazy model could ignore them. Weights make each unsafe place count more. n is all places, n_c is the places in group c, and ∈ means "is one of".</p>
+<div class="box" id="cbbox" style="margin-bottom:26px"><h3>Class distribution</h3><p class="small">How many places fall in each class. With about 4 safe places for every unsafe one, plain accuracy misleads: calling every place safe would already be right <span id="cbsafe">81%</span> of the time while finding no unsafe place.</p><div class="bars" id="cbar"></div><h3 style="margin-top:18px">Unsafe share in each fair-test round</h3><p class="small">Whole regions are held out, so the unsafe share changes from round to round. The last bar is the share across all places. The model must rank well whatever the mix in a region.</p><div class="bars" id="cbrounds"></div><p class="small" id="cbnote" style="margin-top:14px"></p></div>
 <h3>5 · A fair test: new regions</h3><pre class="fx">(x, y, z) = R · (cos φ cos λ, cos φ sin λ, sin φ)      R = 6371 km
 regions = KMeans(x, y, z; K = <span data-m="blocks">100</span>, layout s = 0 … <span data-m="repeats">5</span>−1)
 rounds  = GroupKFold(<span data-m="folds">5</span>) on regions   (whole regions held out)</pre>
@@ -187,6 +189,7 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="hnote off" id="hnotebox"><label class="k" for="hnote">Note for run B (what you changed or why)</label><input class="sel" id="hnote" maxlength="300" placeholder="e.g. leaf 30, same clues">
 <button class="btn" id="hsave" type="button">Save note</button><span class="small" id="hsaved" aria-live="polite"></span></div>
 <div class="tbl off" id="hwrap"></div>
+<div class="hexp off" id="hexp"><span class="k">Export</span><a class="btn" href="/runs.csv" download>All runs (CSV)</a><a class="btn" href="/runs.json" download>All runs (JSON)</a><button class="btn" id="hcmp" type="button">This comparison (CSV)</button><span class="small">CSV opens in Excel or Google Sheets: one row per run with its settings, scores and clue importance.</span></div>
 </section>
 
 <section class="sheet" data-n="06" data-name="Limits" data-view="report" id="limits">

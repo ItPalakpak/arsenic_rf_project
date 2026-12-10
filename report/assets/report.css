@@ -174,3 +174,5 @@ body{background:#fff}.stat,.stat .n,.stat .t{color:var(--ink)!important}.stat{ba
 #lmap .leaflet-bar{border:2px solid var(--ink);border-radius:0;box-shadow:none}#lmap .leaflet-bar a{background:var(--paper);color:var(--ink);border-radius:0;border-bottom-color:var(--ink)}#lmap .leaflet-bar a:hover{background:var(--ink);color:var(--paper)}
 #lmap .leaflet-control-attribution{background:var(--paper);color:var(--muted);opacity:.85}#lmap .leaflet-control-attribution a{color:var(--ink)}
 @media print{#lmap{display:none!important}#map{display:block!important}#mapbase{display:none!important}}
+.fc.tree svg{min-width:900px}
+.hexp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
