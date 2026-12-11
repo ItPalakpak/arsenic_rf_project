@@ -196,6 +196,12 @@ class H(BaseHTTPRequestHandler):
                                                "defaults": DEFAULTS, "can_run": CAN_RUN, "reason": RUN_REASON}))
         if self.path == "/runs":
             return self._send(200, json.dumps(runs.list_runs(RUNS)))
+        if self.path == "/runs.csv":  # run history export, one row per run (utf-8-sig so Excel shows µ)
+            return self._send(200, runs.to_csv(runs.list_runs(RUNS)).encode("utf-8-sig"), "text/csv",
+                              {"Content-Disposition": 'attachment; filename="run_history.csv"'})
+        if self.path == "/runs.json":
+            return self._send(200, json.dumps(runs.list_runs(RUNS), indent=1), "application/json",
+                              {"Content-Disposition": 'attachment; filename="run_history.json"'})
         if self.path.startswith("/runs/"):
             page = runs.run_page(RUNS, self.path[len("/runs/"):].rstrip("/"))
             if page:

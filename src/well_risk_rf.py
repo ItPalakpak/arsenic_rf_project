@@ -163,7 +163,10 @@ def baselines(X, y, groups, folds, m_rf):
     row = lambda name, m: [name] + [round(float(m[k]), 3) for k in keys]
     models = [("Gradient boosting", HistGradientBoostingClassifier(class_weight="balanced", random_state=0)),
               ("Logistic regression", make_pipeline(StandardScaler(), LogisticRegression(class_weight="balanced", max_iter=2000))),
-              ("Single decision tree", DecisionTreeClassifier(min_samples_leaf=3, class_weight="balanced", random_state=0))]
+              # two single trees: a pruned one (at least 300 places per leaf, the best single tree on the region
+              # test in Documentations/experiments_panel.md) and an unpruned one, which memorises its training data
+              ("Single decision tree, pruned", DecisionTreeClassifier(min_samples_leaf=300, class_weight="balanced", random_state=0)),
+              ("Single decision tree, unpruned", DecisionTreeClassifier(min_samples_leaf=3, class_weight="balanced", random_state=0))]
     out = [row("Random forest", m_rf)]
     for name, model in models:
         p = cross_val_predict(model, X, y, groups=groups, cv=GroupKFold(folds), method="predict_proba")[:, 1]
@@ -402,6 +405,27 @@ def errors_payload(df, lat, lon, y, p, cutoff, cell_deg=2.0):
     return [[int(v) for v in row] for row in g.values]
 
 
+def example_tree(X, y, depth=3, leaf=300):
+    """One small decision tree fitted on all places, to show what each tree in the forest does.
+    Nodes in sklearn order: {f: clue or None for a leaf, t: cutoff, n: places, unsafe: real (unweighted) share
+    of unsafe places, l/r: child indexes (-1 for a leaf)}. 'yes' (clue <= cutoff) goes left."""
+    from sklearn.tree import DecisionTreeClassifier
+    m = DecisionTreeClassifier(max_depth=depth, min_samples_leaf=leaf, class_weight="balanced", random_state=0).fit(X, y)
+    t, path = m.tree_, m.decision_path(X)
+    n = np.asarray(path.sum(axis=0)).ravel()
+    u = np.asarray(path.T @ y).ravel()
+    return [{"f": None if t.children_left[i] < 0 else str(X.columns[t.feature[i]]),
+             "t": None if t.children_left[i] < 0 else round(float(t.threshold[i]), 2),
+             "n": int(n[i]), "unsafe": round(float(u[i] / max(n[i], 1)), 3),
+             "l": int(t.children_left[i]), "r": int(t.children_right[i])} for i in range(t.node_count)]
+
+
+def class_balance(y, tests):
+    """How the two classes are spread: overall counts, and the unsafe share in each region-test round."""
+    return {"unsafe": int(y.sum()), "safe": int(len(y) - y.sum()),
+            "rounds": [[int(len(te)), int(y[te].sum()), round(float(y[te].mean()), 3)] for te in tests]}
+
+
 def calibrate(y, p, tests, bins=10):
     """Turn risk scores into chances with isotonic regression (a step curve that only goes up).
     Honest check: each test fold is mapped by a curve fitted on the other folds only.
@@ -506,6 +530,8 @@ def export_results(path, df, y, feats, imp, m_rand, sp, args, n_raw):
         "ph": ph,
         "countries": countries,
         "ph_util": util.get("PH"),
+        "class_balance": class_balance(y, sp["tests"]),
+        "example_tree": sp.get("tree"),
         "whatif": whatif_payload(df, args.lat, args.lon, feats, args.cell_deg, p_sp, sp["cal"]["chance"]),
     }
     with open(path, "w", encoding="utf-8") as f:
@@ -610,7 +636,7 @@ def main():
     sp = {"m": m_sp, "p": p_sp, "aucs": [m["ROC-AUC"] for m in runs_m],
           "mean": {k: np.mean([m[k] for m in runs_m]) for k in keys},
           "sd": {k: np.std([m[k] for m in runs_m]) for k in keys},
-          "f1h": honest_f1(y, p_sp, tests_sp)}
+          "f1h": honest_f1(y, p_sp, tests_sp), "tests": tests_sp}
     print(f"\nSPATIAL CV over {len(runs_m)} layouts: ROC-AUC {sp['mean']['ROC-AUC']:.3f} ± {sp['sd']['ROC-AUC']:.3f}")
     print(f"F1 with a cutoff chosen on the other folds: {sp['f1h'][0]:.3f} (best possible {m_sp['best F1']:.3f})")
     sp["cal"] = calibrate(y, p_sp, tests_sp)
@@ -622,6 +648,7 @@ def main():
     if args.export_json:
         print("\nBaselines on the same region folds:")
         sp["base"] = baselines(X, y, groups_sp, args.folds, m_sp)
+        sp["tree"] = example_tree(X, y)
 
     # final model + importances
     rf.fit(X, y)

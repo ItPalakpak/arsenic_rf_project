@@ -119,6 +119,23 @@ class PromoteTest(unittest.TestCase):
         self.assertEqual(runs.staged("report.html"), "report.new.html")
         self.assertEqual(pathlib.Path(runs.staged("outputs/results.json")), pathlib.Path("outputs/results.new.json"))
 
+    def test_csv_export_one_row_per_run(self):
+        import csv as _csv
+        listed = [{"id": "2026-10-02_090000", "note": "=leaf 30", "meta": {"trees": 100, "spatial_auc": .73,
+                   "features": ["pet", "twi"]}, "metrics": [["ROC-AUC", .85, .73]], "importance": [["pet", .2]]},
+                  {"id": "2026-10-01_090000", "note": "", "meta": {"trees": 50}, "metrics": [],
+                   "importance": [["twi", .3]]}]
+        rows = list(_csv.reader(runs.to_csv(listed).splitlines()))
+        head = rows[0]
+        self.assertEqual(len(rows), 3)
+        r1 = dict(zip(head, rows[1]))
+        self.assertEqual(r1["note"], "'=leaf 30")                 # formula guard
+        self.assertEqual(r1["trees"], "100")
+        self.assertEqual(r1["roc_auc_regions"], "0.73")
+        self.assertEqual(r1["roc_auc_random_rows"], "0.85")
+        self.assertEqual(r1["clues"], "pet twi")
+        self.assertEqual(dict(zip(head, rows[2]))["importance_twi"], "0.3")
+
 
 if __name__ == "__main__":
     unittest.main()

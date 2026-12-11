@@ -4,6 +4,8 @@ Run history: every finished run is saved as runs/<id>/results.json + report.html
 build_report.py --archive runs   saves a run
 serve.py                         lists runs at /runs and serves one at /runs/<id>/
 """
+import csv
+import io
 import json
 import os
 import pathlib
@@ -55,6 +57,54 @@ def list_runs(root):
                     "importance": r.get("importance", []),
                     "note": note.read_text(encoding="utf-8") if note.is_file() else ""})
     return out
+
+
+# run history export: one row per saved run (GET /runs.csv); keys come from results.json "meta"
+EXPORT_META = [("created", "created"), ("trees", "trees"), ("regions", "blocks"), ("folds", "folds"),
+               ("region_layouts", "repeats"), ("threshold_ugL", "threshold"), ("places", "rows"),
+               ("unsafe_share", "positive_rate"), ("n_clues", "n_features"),
+               ("roc_auc_regions_mean", "spatial_auc"), ("roc_auc_regions_spread", "spatial_auc_sd"),
+               ("best_f1", "best_f1"), ("best_f1_cutoff", "best_f1_cutoff"), ("f1_fair_cutoff", "f1_honest"),
+               ("brier_calibrated", "brier_cal")]
+
+
+def _cell(v):
+    """Text that Excel would run as a formula gets a leading apostrophe (CSV injection guard)."""
+    if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + v
+    return v
+
+
+def _num(v):
+    return round(v, 4) if isinstance(v, float) else v
+
+
+def _slug(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def to_csv(listed):
+    """CSV text of list_runs() output: id, note, settings and headline scores, then each metric for both
+    tests (random rows / unseen regions) and each clue's importance, in first-seen order."""
+    mets, feats = [], []
+    for r in listed:
+        mets += [m[0] for m in r.get("metrics", []) if m[0] not in mets]
+        feats += [f[0] for f in r.get("importance", []) if f[0] not in feats]
+    head = (["run_id", "note"] + [k for k, _ in EXPORT_META] + ["clues"]
+            + [f"{_slug(m)}_{t}" for m in mets for t in ("random_rows", "regions")]
+            + [f"importance_{f}" for f in feats])
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(head)
+    for r in listed:
+        m = r.get("meta", {}) or {}
+        mt = {x[0]: x for x in r.get("metrics", [])}
+        im = {x[0]: x[1] for x in r.get("importance", [])}
+        w.writerow([r["id"], _cell(r.get("note", ""))] + [_num(m.get(k)) for _, k in EXPORT_META]
+                   + [" ".join(m.get("features", []) or [])]
+                   + [mt[n][i] if n in mt and len(mt[n]) > i else None for n in mets for i in (1, 2)]
+                   + [im.get(f) for f in feats])
+    return buf.getvalue()
 
 
 NOTE_MAX = 300

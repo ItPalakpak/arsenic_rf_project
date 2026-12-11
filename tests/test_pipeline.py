@@ -175,5 +175,25 @@ class DemoRunTest(unittest.TestCase):
             self.assertEqual(len(pd.read_csv(pathlib.Path(d) / "ranked.csv")), r["meta"]["rows"])
 
 
+
+class ClassBalanceAndTreeTest(unittest.TestCase):
+    def test_class_balance_counts_and_round_shares(self):
+        y = np.array([1, 0, 0, 0, 1, 1, 0, 0])
+        cb = well_risk_rf.class_balance(y, [np.array([0, 1, 2, 3]), np.array([4, 5, 6, 7])])
+        self.assertEqual((cb["unsafe"], cb["safe"]), (3, 5))
+        self.assertEqual(cb["rounds"], [[4, 1, 0.25], [4, 2, 0.5]])
+
+    def test_example_tree_counts_add_up(self):
+        rng = np.random.default_rng(0)
+        X = pd.DataFrame({"a": rng.normal(size=2000), "b": rng.normal(size=2000)})
+        y = ((X["a"] + rng.normal(scale=.5, size=2000)) > 1).astype(int).values
+        nodes = well_risk_rf.example_tree(X, y, depth=2, leaf=50)
+        self.assertEqual(nodes[0]["n"], 2000)
+        self.assertAlmostEqual(nodes[0]["unsafe"], round(y.mean(), 3))
+        for nd in nodes:
+            if nd["l"] >= 0:  # children split the parent's places exactly
+                self.assertEqual(nodes[nd["l"]]["n"] + nodes[nd["r"]]["n"], nd["n"])
+                self.assertIn(nd["f"], ("a", "b"))
+
 if __name__ == "__main__":
     unittest.main()
