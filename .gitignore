@@ -36,3 +36,4 @@ archive/
 # local backups and screenshots made while editing figures and the page (not part of the project)
 report/_screens/
 Documentations/_before_*/
+outputs/_backup_*/
