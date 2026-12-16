@@ -1,4 +1,5 @@
 """Server host-guard and cloud/tunnel configuration tests:  python -m unittest discover tests"""
+import os
 import pathlib
 import sys
 import tempfile
@@ -71,6 +72,23 @@ class ConfigureModeTest(unittest.TestCase):
         self.assertEqual(args.port, 10000)
         self.assertFalse(serve.CAN_RUN)
         self.assertEqual(serve.RENDER_HOST, "arsenic-rf-report.onrender.com")
+
+
+class ShownRunTest(unittest.TestCase):
+    def test_status_names_the_run_on_show_and_follows_the_file(self):
+        old = serve.OUT
+        with tempfile.TemporaryDirectory() as d:
+            serve.OUT = pathlib.Path(d)
+            try:
+                self.assertIsNone(serve.snapshot()["shown"])  # no results yet
+                f = serve.OUT / "results.json"
+                f.write_text('{"meta": {"created": "2026-12-07 17:25:44"}}', encoding="utf-8")
+                self.assertEqual(serve.snapshot()["shown"], "2026-12-07 17:25:44")
+                f.write_text('{"meta": {"created": "2026-12-16 09:00:00"}}', encoding="utf-8")
+                os.utime(f, (1, 1))  # a different time stamp even on a coarse clock
+                self.assertEqual(serve.snapshot()["shown"], "2026-12-16 09:00:00")
+            finally:
+                serve.OUT = old
 
 
 if __name__ == "__main__":

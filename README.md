@@ -46,8 +46,12 @@ The next run then adds: a "Eawag's published map" view on the map, its probabili
 study site, and an agreement summary under Results. Without the file, runs work as before.
 
 ## Page layout
-A sidebar splits the page into the **Report** (Overview to People) and the **Lab** (What if?, Run
-history, Run experiment). Each section has its own link, e.g. `http://localhost:8000/#/report/method`
+The four steps of the main path are at the top of every page: **1 Data, 2 Run the model, 3 Results,
+4 Export**. The current step is raised and the next one has a dashed outline. While a run is going, step 2
+counts the seconds; when results are new, step 3 says so.
+
+The switch beside the title splits the page into the **Report** (Overview to People) and the **Lab** (Run the
+model, What if?, Run history). Each section has its own link, e.g. `http://localhost:8000/#/report/method`
 or `#/whatif`, so Back/Forward and bookmarks work. On screens narrower than 1000 px the sidebar opens
 from the "Menu" button.
 
@@ -84,11 +88,11 @@ process that is `serve.py` *and* answers like this app is ever stopped.
 ## Run with the button (by hand)
     python src/serve.py --csv data/arsenic_concentrations_predictor_data.csv
 
-Your browser opens http://localhost:8000. Click "Run experiment". The log streams
+Your browser opens http://localhost:8000. Click "Run the model". The log streams
 in the page, then it reloads with new results. Stop the server with Ctrl+C.
 Options: --trees 300  --blocks 100  --port 8000  --no-browser (these become the page's defaults)
 
-Open "Run settings" under the button to change a run from the page: trees (10-300), regions (10-300),
+Use "Run settings" under the button to change a run from the page: trees (10-300), regions (10-300),
 threshold (1-100 µg/L) and which of the 51 clues to use. The server checks every value and refuses a
 run with bad settings. The form opens with the settings of the latest run. More trees means a bigger
 model (about 0.06 MB per tree) and a longer run. Scores are only comparable between runs with the
@@ -101,6 +105,10 @@ the first entry. The "Run history" section of the page lists the saved runs: pic
 their settings, scores and clue importance, or open a saved run's full page. History works only
 through serve.py. To remove a run, move its folder out of `outputs/runs/`. Type a note for run B and click
 "Save note" to record what you changed; it is saved as `outputs/runs/<id>/note.txt`.
+
+The Export box has all runs (Excel (CSV), PDF, JSON) and the comparison on screen (Excel (CSV), PDF). The PDFs
+hold the same rows and columns as the CSV files, laid out as a report with page numbers; wide tables are split
+into named parts. They need the `reportlab` package from requirements.txt.
 
 ## What if?
 Each button run also saves the final model to `outputs/model.joblib` (about 6 MB with 100 trees; only
@@ -116,8 +124,8 @@ What if? works only through serve.py, and only on the latest page (not on saved 
 
 To keep a prediction, type a note and click "Save this prediction". Saved predictions are listed
 under the sliders (newest first) with their score, the cutoff and the run whose model made them;
-"Load" puts the values back into the sliders, and "Download CSV" exports them all for Excel.
-They are stored in `outputs/predictions.jsonl` (one line each). "Hide" takes one off the list and the CSV by
+"Load" puts the values back into the sliders, and the Export buttons below the list save them all as Excel (CSV) or PDF.
+They are stored in `outputs/predictions.jsonl` (one line each). "Hide" takes one off the list and the exports by
 adding a `{"hide": <line>}` marker; the prediction itself stays in the file. Delete the marker line to
 bring it back.
 
@@ -154,6 +162,7 @@ Run every command from the project folder.
 | src/runs.py | Saves, lists and finds runs in the history |
 | src/predict.py | Loads model.joblib and scores one location for "What if?" |
 | src/saved_predictions.py | Saves, lists and exports saved what-if predictions |
+| src/pdf_export.py | Makes the PDF versions of the CSV exports (reportlab) |
 | src/run_settings.py | Checks run settings sent by the page before a run starts |
 | src/inline.py | Puts the report/assets/ files into the page, so report.html stays one self-contained file |
 | src/experiments.py | Extra spatial-CV experiments; writes Documentations/experiments.md |

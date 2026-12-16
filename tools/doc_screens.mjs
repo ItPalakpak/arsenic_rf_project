@@ -20,7 +20,7 @@ const shots=[
  ['14b_data','#/report/data',2150,''],
  ['15a_results','#/report/results',2080,''],
  ['15b_whatif','#/whatif',1660,`(async()=>{const a=document.getElementById('wiarea');const o=[...a.options].find(o=>/Chittagong/.test(o.text))||a.options[1];a.value=o.value;a.dispatchEvent(new Event('change'));await new Promise(r=>setTimeout(r,1500))})()`],
- ['16a_history','#/history',860,`(async()=>{const a=document.getElementById('ha'),b=document.getElementById('hb');const i=[...a.options].findIndex(o=>/2026-11-04_125240/.test(o.text)),j=[...b.options].findIndex(o=>/2026-11-04_131925/.test(o.text));if(i>=0){a.selectedIndex=i;b.selectedIndex=j;a.dispatchEvent(new Event('change'))}await new Promise(r=>setTimeout(r,500))})()`],
+ ['16a_history','#/history',860,''], // opens on the two newest saved runs: A is the 2026-12-07 one
  ['16b_run','#/run',880,''],
 ];
 await send('Page.enable');await send('Runtime.enable');
@@ -30,6 +30,10 @@ for(const [name,route,h,setup] of shots){
  await send('Page.navigate',{url:'about:blank'});await sleep(150);await send('Page.navigate',{url:BASE+route});await sleep(3500);
  await ev(`try{localStorage.setItem('arsenic-basemap','gray')}catch(e){};1`);
  if(setup)await ev(setup);await sleep(1500);
+ // a picture without the web fonts or the map tiles is useless: wait for both, and stop if they never come
+ const ok=await ev(`(async()=>{for(let i=0;i<40;i++){const t=[...document.querySelectorAll('#lmap .leaflet-tile')],need=document.querySelector('#lmap')?.offsetParent!=null;
+if(document.fonts.status==='loaded'&&[...document.fonts].some(f=>/Archivo/.test(f.family)&&f.status==='loaded')&&(!need||(t.length&&t.every(x=>x.classList.contains('leaflet-tile-loaded')))))return true;await new Promise(r=>setTimeout(r,500))}return false})()`);
+ if(!ok){console.error('fonts or map tiles did not load for '+name+'; check the internet connection');proc.kill();process.exit(1)}await sleep(800);
  const r=await send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:1280,height:h,scale:1}});
  const f=path.join(out,`fig${name}.png`);fs.writeFileSync(f,Buffer.from(r.result.data,'base64'));console.log('wrote',f)}
 s.close();proc.kill();try{fs.rmSync(prof,{recursive:true,force:true})}catch(e){}process.exit(0);

@@ -1,5 +1,5 @@
 """
-Run settings sent by the page's "Run experiment" button, checked before serve.py starts a run.
+Run settings sent by the page's "Run the model" button, checked before serve.py starts a run.
 
 Only checked values ever reach the command line, and the command is a list (no shell),
 so nothing typed in the page can become part of a command.

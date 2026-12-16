@@ -1,5 +1,5 @@
 /*WHATIF*/(function(){var W=DATA&&DATA.whatif,box=document.getElementById('wi'),cap=document.getElementById('wicap'),sl=document.getElementById('wisl'),cut=DATA&&DATA.meta&&DATA.meta.best_f1_cutoff,V={},seq=0,t,src='',edited=false,PL=[],listed=false;
-if(!W){cap.textContent='Run the experiment once to turn on What if? (this page was built before it existed).';return}
+if(!W){cap.innerHTML='What if? needs a trained model. <a href="#/run">Run the model first</a>.';return}
 if(ARCH){cap.textContent='What if? always uses the latest model. Use "Back to latest" to try it.';return}
 var F=W.features,R=W.ranges;
 // sliders use step="any" so a map square's exact values are not snapped to a grid
@@ -33,9 +33,10 @@ function fail(msg){box.classList.add('off');cap.textContent=msg;placeMap()}
 // wait until the slider rests, and ignore answers to older requests
 function ask(){clearTimeout(t);t=setTimeout(function(){var my=++seq;
 fetch('/predict',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify(V)}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){if(my!==seq)return;
+if(x[0]===409){fail('');cap.innerHTML='What if? needs a trained model. <a href="#/run">Run the model first</a>.';return}
 if(x[0]!==200)return fail(x[1].error||'Prediction failed.');
 if(box.classList.contains('off')){box.classList.remove('off');placeMap()}cap.textContent='Move a slider or click a square on the map. The score updates as you go. A red value means few real places look like that.';show(x[1].score,x[1].chance);if(!listed){listed=true;list()}
-}).catch(function(){if(my===seq)fail('What if? needs the local server: run python serve.py, then open http://localhost:8000.')})},150)}
+}).catch(function(){if(my===seq)fail('What if? is not available. '+NOSRV)})},150)}
 function set(vals){rows.forEach(function(row,i){row.querySelector('input').value=vals[i]});sync();ask()}
 sl.addEventListener('input',function(){edited=true;untested();sync();ask()});
 document.getElementById('wicut').style.left=(cut*100)+'%';
@@ -44,24 +45,24 @@ document.getElementById('wireset').onclick=function(){set(F.map(function(f){retu
 function origin(){return src?src+(edited?' (changed)':''):(edited?'custom values':'typical values')}
 var lt=document.getElementById('wiltbl'),D='—';
 function list(){fetch('/predictions',{cache:'no-store'}).then(function(r){return r.json()}).then(function(L){PL=L;
-var lc=document.getElementById('wilcap'),csv=document.getElementById('wicsv');document.getElementById('wilist').classList.remove('off');
-if(!L.length){lc.textContent='Nothing saved yet. Set the sliders, add a note, and click "Save this prediction".';lt.classList.add('off');csv.classList.add('off');return}
-lc.textContent=L.length+' saved, newest first. "Load" puts the values back into the sliders. "Hide" removes one from this list and the CSV; it stays in predictions.jsonl. The live score always uses the latest model, so it can differ from the saved score after a new run.';
+var lc=document.getElementById('wilcap'),csv=document.getElementById('wiexp');document.getElementById('wilist').classList.remove('off');
+if(!L.length){lc.textContent='Nothing saved yet. Set the sliders and click "Save this prediction"; then you can export the list to Excel or PDF here.';lt.classList.add('off');csv.classList.add('off');return}
+lc.textContent=L.length+' saved, newest first. "Load" puts the values back into the sliders. "Hide" removes one from this list and the exports; it stays in predictions.jsonl. The live score always uses the latest model, so it can differ from the saved score after a new run.';
 lt.classList.remove('off');csv.classList.remove('off');
 lt.innerHTML='<table><thead><tr><th>Saved</th><th>Note</th><th>Starting point</th><th class="n">Score</th><th class="n">Chance</th><th>Cutoff</th><th>Run</th><th></th></tr></thead><tbody>'+L.map(function(p,i){
 return '<tr><td>'+esc(p.saved_at)+'</td><td>'+esc(p.note||D)+'</td><td>'+esc(p.source||D)+'</td><td class="n">'+p.score.toFixed(2)+'</td><td class="n">'+(p.chance==null?D:pc(p.chance))+'</td><td>'+(p.above_cutoff==null?D:(p.above_cutoff?'above ':'below ')+p.cutoff)+'</td><td>'+esc(p.run_id||D)+'</td><td class="wiact"><button class="btn" type="button" data-p="'+i+'">Load</button> <button class="btn" type="button" data-h="'+p.line+'" aria-label="Hide the prediction saved '+esc(p.saved_at)+'">Hide</button></td></tr>'}).join('')+'</tbody></table>'
-}).catch(function(){document.getElementById('wilcap').textContent='Could not read saved predictions. Is serve.py still running?'})}
+}).catch(function(){document.getElementById('wilcap').textContent='Could not read saved predictions. '+NOSRV})}
 lt.addEventListener('click',function(e){var h=e.target.closest('button[data-h]');if(h){hideOne(h);return}
 var b=e.target.closest('button[data-p]');if(!b)return;var p=PL[+b.dataset.p];
 set(F.map(function(f){return p.values[f]!=null?p.values[f]:R[f][2]}));src=p.source||'saved prediction';edited=false;sq=null;oo.textContent='';
 document.getElementById('wimap').textContent='';document.getElementById('whatif').scrollIntoView({behavior:RM?'auto':'smooth'})});
 function hideOne(btn){if(!confirm('Hide this saved prediction? It stays in predictions.jsonl, so it can be brought back.'))return;btn.disabled=true;
 fetch('/predictions/hide',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({line:+btn.dataset.h})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){
-if(x[0]!==200){btn.disabled=false;document.getElementById('wilcap').textContent=x[1].error||'Hide failed.';return}list()}).catch(function(){btn.disabled=false;document.getElementById('wilcap').textContent='Hide failed. Is serve.py still running?'})}
+if(x[0]!==200){btn.disabled=false;document.getElementById('wilcap').textContent=x[1].error||'Hide failed.';return}list()}).catch(function(){btn.disabled=false;document.getElementById('wilcap').textContent='Hide failed. '+NOSRV})}
 document.getElementById('wisave').onclick=function(){var b=this,st=document.getElementById('wisaved'),nt=document.getElementById('winote');b.disabled=true;st.textContent='Saving…';
 fetch('/predictions',{method:'POST',headers:{'X-Requested-With':'report','Content-Type':'application/json'},body:JSON.stringify({values:V,note:nt.value,source:origin()})}).then(function(r){return r.json().then(function(j){return [r.status,j]})}).then(function(x){b.disabled=false;
 if(x[0]!==200){st.textContent=x[1].error||'Save failed.';return}st.textContent='Saved (score '+x[1].score.toFixed(2)+').';nt.value='';list()
-}).catch(function(){b.disabled=false;st.textContent='Save failed. Is serve.py still running?'})};
+}).catch(function(){b.disabled=false;st.textContent='Save failed. '+NOSRV})};
 function load(i){var c=C[i],nm=AR[c[6]];set(W.cells[i]);src=nm||'map square';edited=false;tested(i);
 var here=document.getElementById('mapbox').parentElement.id==='mapslot-wi';
 document.getElementById('wimap').innerHTML='Loaded '+(nm?esc(nm):'this square')+' (typical values of its '+c[2].toLocaleString()+' locations)'+(here?'.':' into What if? <a href="#/whatif">Open What if?</a>')}

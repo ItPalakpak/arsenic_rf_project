@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Local (and cloud-demo) server for the arsenic report. One click on "Run experiment" in the page
+Local (and cloud-demo) server for the arsenic report. One click on "Run the model" in the page
 runs well_risk_rf.py, then build_report.py, then reloads the page with new results.
 
   python src/serve.py --csv data/arsenic_concentrations_predictor_data.csv
   (opens http://localhost:8000)
 
-Standard library only. Locally binds to 127.0.0.1, so it is reachable only from your
+Standard library only (PDF exports also need reportlab). Locally binds to 127.0.0.1, so it is reachable only from your
 own computer (pass --allow-tunnel for a temporary *.trycloudflare.com defense link).
 On Render (RENDER_EXTERNAL_HOSTNAME + PORT), binds 0.0.0.0:$PORT in read-only demo mode
 (Report, Run history and What if? work live; live retraining is disabled).
@@ -23,6 +23,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import inline
+import pdf_export
 import predict
 import run_settings
 import runs
@@ -37,6 +38,7 @@ MODEL = predict.Model(OUT / "model.joblib")
 PREDS = OUT / "predictions.jsonl"
 MODEL_LOCK = threading.Lock()  # one load at a time when several requests arrive together
 MAX_BODY = 4096
+MAX_TABLE = 100_000  # POST /compare.pdf sends the whole comparison table
 FEATURES = ("pet precip aridity temp aet alpha_Priestley_Taylor twi "
             "clay_topsoil pH_subsoil sand_subsoil fluvisols").split()
 
@@ -138,9 +140,27 @@ def pipeline(s):
             STATE["state"] = "error"
 
 
+SHOWN = {}  # {"key": (file, modified time), "created": ...}: results.json is read again only when it changes
+
+
+def shown_run():
+    """When the run behind the latest page was made, so an open page can tell that it is out of date.
+    Not the newest saved run: an earlier run may be the one on show."""
+    f = OUT / "results.json"
+    try:
+        key = (str(f), f.stat().st_mtime_ns)
+        if SHOWN.get("key") != key:
+            created = json.loads(f.read_text(encoding="utf-8")).get("meta", {}).get("created")
+            SHOWN.update(key=key, created=created)
+    except (OSError, ValueError):
+        return None
+    return SHOWN["created"]
+
+
 def snapshot():
     with LOCK:
         s = dict(STATE)
+    s["shown"] = shown_run()
     s["elapsed"] = int(time.time() - s["started"]) if s["started"] and s["state"] == "running" else 0
     s.pop("started")
     return s
@@ -152,7 +172,7 @@ class H(BaseHTTPRequestHandler):
 
     def _head(self, code, ctype="application/json", length=0, extra=None):
         self.send_response(code)
-        self.send_header("Content-Type", ctype + "; charset=utf-8")
+        self.send_header("Content-Type", ctype if ctype == "application/pdf" else ctype + "; charset=utf-8")
         self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         for k, v in (extra or {}).items():
@@ -163,6 +183,29 @@ class H(BaseHTTPRequestHandler):
         data = body if isinstance(body, bytes) else body.encode("utf-8")
         self._head(code, ctype, len(data), extra)
         self.wfile.write(data)
+
+    def _pdf(self, name, make):
+        """Send the PDF that make() returns as a download."""
+        try:
+            data = make()
+        except ValueError as e:
+            return self._send(400, json.dumps({"error": str(e)}))
+        except pdf_export.Missing as e:
+            return self._send(503, json.dumps({"error": str(e)}))
+        except Exception as e:  # report to the page instead of a dropped connection
+            print(f"PDF export failed: {e!r}")
+            return self._send(500, json.dumps({"error": "the PDF could not be made, see the server window"}))
+        self._send(200, data, "application/pdf", {"Content-Disposition": f'attachment; filename="{name}"'})
+
+    def _compare_pdf(self):
+        """POST /compare.pdf: {a, b, rows} = two run ids and the comparison table as the page shows it."""
+        body = self._body(MAX_TABLE)
+        if not isinstance(body, dict):
+            raise ValueError("expected a JSON object with a, b and rows")
+        a, b = body.get("a"), body.get("b")
+        if not all(isinstance(x, str) and runs.run_page(RUNS, x) for x in (a, b)):
+            raise ValueError("no such run")
+        return pdf_export.compare_pdf(a, b, body.get("rows"))
 
     def _host_ok(self):
         return host_ok(self.headers.get("Host", ""), RENDER_HOST, ALLOW_TUNNEL, EXTRA_HOSTS)
@@ -199,6 +242,8 @@ class H(BaseHTTPRequestHandler):
         if self.path == "/runs.csv":  # run history export, one row per run (utf-8-sig so Excel shows µ)
             return self._send(200, runs.to_csv(runs.list_runs(RUNS)).encode("utf-8-sig"), "text/csv",
                               {"Content-Disposition": 'attachment; filename="run_history.csv"'})
+        if self.path == "/runs.pdf":
+            return self._pdf("run_history.pdf", lambda: pdf_export.runs_pdf(*runs.table(runs.list_runs(RUNS))))
         if self.path == "/runs.json":
             return self._send(200, json.dumps(runs.list_runs(RUNS), indent=1), "application/json",
                               {"Content-Disposition": 'attachment; filename="run_history.json"'})
@@ -213,6 +258,9 @@ class H(BaseHTTPRequestHandler):
             body = saved_predictions.to_csv(saved_predictions.load(PREDS)).encode("utf-8-sig")
             return self._send(200, body, "text/csv",
                               {"Content-Disposition": 'attachment; filename="saved_predictions.csv"'})
+        if self.path == "/predictions.pdf":
+            return self._pdf("saved_predictions.pdf", lambda: pdf_export.predictions_pdf(
+                *saved_predictions.table(saved_predictions.load(PREDS)), saved_predictions.FIXED))
         self._send(404, '{"error":"not found"}')
 
     def do_POST(self):
@@ -221,6 +269,8 @@ class H(BaseHTTPRequestHandler):
             return self._send(403, '{"error":"forbidden"}')
         if self.path in ("/predict", "/predictions"):
             return self._predict(save=self.path == "/predictions")
+        if self.path == "/compare.pdf":
+            return self._pdf("run_comparison.pdf", self._compare_pdf)
         if self.path == "/predictions/hide":
             return self._small_write(lambda b: saved_predictions.hide(PREDS, b.get("line")))
         if self.path.startswith("/runs/") and self.path.endswith("/note"):
@@ -242,7 +292,7 @@ class H(BaseHTTPRequestHandler):
             threading.Thread(target=pipeline, args=(settings,), daemon=True).start()
         self._send(200, json.dumps(snapshot()))
 
-    def _body(self):
+    def _body(self, limit=MAX_BODY):
         """Parsed JSON body, or None when there is none. Raises ValueError if too large or not JSON."""
         try:
             n = int(self.headers.get("Content-Length") or 0)
@@ -250,7 +300,7 @@ class H(BaseHTTPRequestHandler):
             raise ValueError("bad Content-Length")
         if n <= 0:
             return None
-        if n > MAX_BODY:
+        if n > limit:
             raise ValueError("body too large")
         return json.loads(self.rfile.read(n))
 
@@ -287,7 +337,7 @@ class H(BaseHTTPRequestHandler):
                 chance = MODEL.chance(score)
                 feats = MODEL.features()
         except FileNotFoundError:
-            return self._send(409, '{"error":"no model yet: click Run experiment once"}')
+            return self._send(409, '{"error":"no model yet: run the model first"}')
         except ValueError as e:  # bad JSON or bad feature values
             return self._send(400, json.dumps({"error": str(e)}))
         except Exception as e:  # report to the page instead of a dropped connection

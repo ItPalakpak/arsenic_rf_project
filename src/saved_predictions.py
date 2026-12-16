@@ -1,7 +1,7 @@
 """
 Saved what-if predictions: one JSON object per line in predictions.jsonl (append only).
 
-serve.py saves at POST /predictions, lists at GET /predictions, exports GET /predictions.csv and
+serve.py saves at POST /predictions, lists at GET /predictions, exports GET /predictions.csv and .pdf, and
 hides one at POST /predictions/hide. Hiding appends {"hide": line}: the saved line itself stays.
 """
 import csv
@@ -14,7 +14,7 @@ import time
 NOTE_MAX = 300
 SOURCE_MAX = 120
 _LOCK = threading.Lock()  # two saves at once must not interleave their lines
-_FIXED = ["saved_at", "note", "source", "run_id", "score", "cutoff", "above_cutoff", "chance"]
+FIXED = ["saved_at", "note", "source", "run_id", "score", "cutoff", "above_cutoff", "chance"]
 
 
 def text(value, name, limit):
@@ -87,14 +87,20 @@ def _cell(v):
     return v
 
 
-def to_csv(records):
-    """CSV text: the fixed columns, then one column per feature (in first-seen order)."""
+def table(records):
+    """(header, rows) for the CSV and PDF exports: the fixed columns, then one column per feature
+    (in first-seen order)."""
     feats = []
     for r in records:
         feats += [f for f in r["values"] if f not in feats]
+    return FIXED + feats, [[r.get(k) for k in FIXED] + [r["values"].get(f) for f in feats] for r in records]
+
+
+def to_csv(records):
+    """CSV text of table(), with the formula guard on every text cell."""
+    head, rows = table(records)
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(_FIXED + feats)
-    for r in records:
-        w.writerow([_cell(r.get(k)) for k in _FIXED] + [r["values"].get(f) for f in feats])
+    w.writerow(head)
+    w.writerows([_cell(v) for v in r] for r in rows)
     return buf.getvalue()
