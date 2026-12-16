@@ -21,8 +21,8 @@
 <div class="tb">
 <div class="mcell"><button class="toggle ibtn" id="menu" type="button" aria-controls="side" aria-expanded="false"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span class="tlbl">Contents</span></button></div>
 <a class="brand" href="#/report"><!--favicon: same drawing as assets/favicon.svg, inline so saved runs show it too--><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="1" y="1" width="30" height="30" rx="6" fill="#eee6d8" stroke="#201b17" stroke-width="2"/><path d="M11 2v28M21 2v28M2 11h28M2 21h28" stroke="#201b17" stroke-opacity=".13" stroke-width="1"/><path d="M14 5C14 5 6 14.2 6 19.5a8 8 0 0 0 16 0C22 14.2 14 5 14 5Z" fill="#55652a" stroke="#201b17" stroke-width="2" stroke-linejoin="round"/><path d="M9.6 19.2A4.5 4.5 0 0 0 12.2 23.2" fill="none" stroke="#eee6d8" stroke-width="2" stroke-linecap="round"/><rect x="18" y="18" width="10" height="10" rx="2" fill="#c0283a" stroke="#201b17" stroke-width="2"/><rect x="22" y="19.8" width="2" height="3.4" rx=".6" fill="#eee6d8"/><rect x="22" y="24.6" width="2" height="1.8" rx=".6" fill="#eee6d8"/></svg><span class="bt">Arsenic <em>risk</em> map</span></a>
-<nav class="seg" id="seg" aria-label="Report or Lab"><a href="#/report" data-s="report">Report</a><a href="#/whatif" data-s="lab">Lab</a><span class="seg-ind" aria-hidden="true"></span></nav>
-<div class="crumb"><span class="sr">Section </span><span class="sr" id="sn">01</span><span id="sec">Overview</span></div>
+<nav class="seg" id="seg" aria-label="Report or Lab"><a href="#/report" data-s="report">Report</a><a href="#/run" data-s="lab">Lab</a><span class="seg-ind" aria-hidden="true"></span></nav>
+<nav class="steps" id="steps" aria-label="Main steps"><a href="#/report/data" data-step="1"><span class="snum" aria-hidden="true">1</span><span class="slab">Data</span><span class="stag" hidden></span></a><a href="#/run" data-step="2"><span class="snum" aria-hidden="true">2</span><span class="slab">Run<span class="sx2"> the model</span></span><span class="stag" hidden></span></a><a href="#/report/results" data-step="3"><span class="snum" aria-hidden="true">3</span><span class="slab">Results</span><span class="stag" hidden></span></a><a href="#/history" data-step="4"><span class="snum" aria-hidden="true">4</span><span class="slab">Export</span><span class="stag" hidden></span></a></nav>
 <div class="tcell"><button class="toggle ibtn" id="th" type="button" aria-expanded="false" aria-controls="tpanel"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg><span class="tlbl">Theme</span></button>
 <div class="tpanel" id="tpanel" role="dialog" aria-label="Light or dark mode" hidden>
 <p class="k">Mode</p>
@@ -30,7 +30,7 @@
 <p class="small tnote">Auto follows your device. Saved in this browser only.</p></div></div>
 </div>
 <div class="tb-sub"><div class="tb-in">
-<nav class="labtabs" id="labtabs" aria-label="Lab"><a href="#/whatif" data-r="whatif">What if?</a><a href="#/history" data-r="history">Run history</a><a href="#/run" data-r="run">Run experiment</a></nav>
+<nav class="labtabs" id="labtabs" aria-label="Lab"><a href="#/run" data-r="run">Run the model</a><a href="#/whatif" data-r="whatif">What if?</a><a href="#/history" data-r="history">Run history</a></nav>
 <div class="status" id="status" data-s="checking"><span class="sr" id="slive" role="status"></span><span class="sdot" aria-hidden="true"></span><span class="sstate" id="sstate">Checking…</span><span class="srun" id="srun"></span><span class="sact" id="sact"></span></div>
 </div></div>
 </header>
@@ -44,6 +44,7 @@
 </nav>
 <div class="scrim" id="scrim" hidden></div>
 <main id="main">
+<div class="notice off" id="notice" role="status"></div>
 
 <section class="sheet" data-n="01" data-name="Overview" data-view="report" id="overview">
 <div class="hero">
@@ -74,10 +75,11 @@
 <p><b>What we did.</b> We gave the model <span data-m="rows">56,000</span> measured locations plus facts about each one (rainfall, soil, terrain). It learned which combinations tend to go with high arsenic, then we checked it on regions it had never seen.</p>
 <p id="sum"></p>
 <p class="small">New to the terms? See the <a href="#/report/glossary">Glossary</a>.</p></div>
-<p class="small runlink">To try your own values or re-run the experiment, open the <a href="#/whatif">Lab</a>.</p></section>
+<p class="small runlink">New here? Follow the four steps at the top of the page: see the data, run the model, read the results, export them. To try your own values, open <a href="#/whatif">What if?</a> in the Lab.</p></section>
 
 <section class="sheet" data-n="02" data-name="Purpose" data-view="report" id="purpose">
-<p class="label">Why this experiment</p><h2>Purpose</h2>
+<h2>Purpose</h2>
+<p class="intro">Why we made this: to find which places to test for arsenic first.</p>
 <p>Arsenic dissolved in drinking water is a health risk. Many private wells are not regulated, and testing every source is expensive. The practical question is therefore <b>which places to test first</b>.</p>
 <p>This experiment trains a random forest on measured arsenic data and climate, soil and terrain layers, then asks how well it ranks places it has never seen.</p>
 <div class="box"><h3>Research questions</h3>
@@ -86,7 +88,8 @@
 <li>Which predictors matter most?</li></ol></div></section>
 
 <section class="sheet" data-n="03" data-name="Data" data-view="report" id="data">
-<p class="label">Source and shape</p><h2>Data set</h2>
+<h2>Data</h2>
+<p class="intro">What the model learns from: where the data comes from, and where arsenic is high.</p>
 <p>Podgorski, J., &amp; Berg, M. (2020). <i>Data for: Global threat of arsenic in groundwater</i> (v1.0). Eawag. <a href="https://doi.org/10.25678/0001ZT">doi.org/10.25678/0001ZT</a>. Paper: <i>Science</i> 368(6493), 845–850.</p>
 <p class="small">The repository lists no license. Used here for private, educational purposes only.</p>
 <p>Each row is a small area of the world with a measured arsenic level (µg/L) and facts about its climate, water, soil and rock. No two rows share a location, so each row looks like an average over a grid cell, not a single well. Missing values (coded −9999) were removed. There are no Philippine locations in this data.</p>
@@ -105,7 +108,8 @@
 </section>
 
 <section class="sheet" data-n="04" data-name="Method" data-view="report" id="method">
-<p class="label">How it works, step by step</p><h2>Method</h2>
+<h2>Method</h2>
+<p class="intro">How the model works, one step at a time. Each step has a formula and plain words.</p>
 <p>The model learns from places where arsenic was measured, then gives every place a risk score from 0 to 1: higher means test sooner. The score ranks places; it is not a percent chance. This run: <b id="cfg">100 trees, 100 regions</b>. Each step below shows the formula, then what it means in plain words.</p>
 <h3 class="rh">The pipeline at a glance</h3>
 <p class="small">Every step of the model, from the data file to the ranked testing list. The dashed notes explain the details.</p>
@@ -133,7 +137,8 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 </section>
 
 <section class="sheet" data-n="05" data-name="Results" data-view="report" id="results">
-<p class="label">How well did it work?</p><h2>Results</h2>
+<h2>Results</h2>
+<p class="intro">How well the model finds unsafe places, and what that means for a testing budget.</p>
 <figure class="fig"><div class="leg"><span><i class="lg-b"></i>Easy test: random split (flattering)</span><span><i class="lg-a"></i>Fair test: unseen regions (realistic)</span></div>
 <div class="bars dual" id="met"></div><figcaption>The four scores on the easy test (upper bar of each pair) and the fair test (lower bar).</figcaption></figure>
 <div class="box"><h3>What this means in plain words</h3><div id="plain"></div></div>
@@ -151,8 +156,9 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <h3 class="rh">Check: shuffle one clue on unseen regions</h3><p class="small">How much ranking skill (ROC-AUC) falls when one clue is shuffled on the test regions. Fairer than the chart above, which favours clues with many different values. Near 0 means the other clues cover for it.</p><figure class="fig"><div class="bars" id="perm"></div><figcaption>Fall in ROC-AUC on unseen regions when each clue is shuffled.</figcaption></figure>
 </section>
 
-<section class="sheet" data-n="06" data-name="Limits" data-view="report" id="limits">
-<p class="label">Read before relying on it</p><h2>Limitations</h2>
+<section class="sheet" data-n="06" data-name="Limitations" data-view="report" id="limits">
+<h2>Limitations</h2>
+<p class="intro">What this model cannot tell you. Read this before relying on it.</p>
 <p><b>Areas, not wells.</b> Each row is an area. The results say where risk is higher, not whether one particular well is safe.</p>
 <p><b>Uneven testing.</b> People tend to test where they already suspect a problem, so the measured places are not a random sample of the world.</p>
 <p><b>Extreme values.</b> Most places have little arsenic (typical value <span data-m="target_median">1.24</span> µg/L) but a few are extreme (up to <span data-m="target_max">14,969</span> µg/L).</p>
@@ -162,7 +168,8 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <p><b>No Philippine data.</b> This data set has no Philippine locations, so local use needs separate checks against Philippine studies.</p></section>
 
 <section class="sheet" data-n="07" data-name="Model card" data-view="report" id="card">
-<p class="label">One page to judge the model</p><h2>Model card</h2>
+<h2>Model card</h2>
+<p class="intro">The whole model on one page: what it does, how it was tested, what it is not for.</p>
 <dl class="mc">
 <dt>What it does</dt><dd>Ranks areas by how likely their groundwater is over <span data-m="threshold">10</span> µg/L arsenic, from <span data-m="n_features">11</span> environmental clues, so testing can start where risk is highest.</dd>
 <dt>Intended use</dt><dd>Planning where to test first, by health and water offices, researchers and students.</dd>
@@ -175,10 +182,12 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <dt>Reproducibility</dt><dd><span id="cardrep"></span></dd>
 </dl></section>
 
-<section class="sheet" data-n="08" data-name="Glossary" data-view="report" id="glossary"><p class="label">Terms, symbols and acronyms</p><h2>Glossary</h2><div class="gl"><div><b>Arsenic (As)</b><span>A natural element found in some rocks and soil. Drinking water with high arsenic over many years raises the risk of serious illness.</span></div><div><b><span class="unit">µg/L</span> and ppb</b><span>Micrograms per litre, a tiny amount. About one part per billion (ppb) in water.</span></div><div><b>WHO</b><span>World Health Organization. Its guideline for arsenic in drinking water is 10 µg/L.</span></div><div><b>Random forest</b><span>A model made of many decision trees that each guess, then vote or average.</span></div><div><b>Decision tree</b><span>A chain of yes/no questions that sorts places into groups.</span></div><div><b>Predictor / clue</b><span>A fact about a location the model uses, such as rainfall or soil type.</span></div><div><b>Base rate</b><span>The share of unsafe locations overall (about <span data-m="pct">19</span>%). A useful yardstick: guessing at random would get this.</span></div><div><b>Cross-validation (CV)</b><span>Testing a model on data it did not learn from, repeated in turns so every part gets a turn as the exam.</span></div><div><b>Spatial CV</b><span>Cross-validation where whole geographic regions are held out, to test prediction in new places.</span></div><div><b>ROC-AUC</b><span>Ranking skill from 0.5 (coin flip) to 1 (perfect): how often an unsafe place outranks a safe one.</span></div><div><b>PR-AUC</b><span>Average precision: how well unsafe places stay near the top of the list without many false alarms. Compare it with the base rate.</span></div><div><b>Precision</b><span>Of the places the model flagged, the share that were truly unsafe.</span></div><div><b>Recall</b><span>Of all truly unsafe places, the share the model flagged.</span></div><div><b>Top 10% / 20%</b><span>The riskiest 10% or 20% of places, ranked by the model.</span></div><div><b>K-means</b><span>A method that groups points by closeness. Here it makes <span data-m="blocks">100</span> geographic regions.</span></div><div><b>Gini impurity (G)</b><span>How mixed a group is: 0 means all safe or all unsafe.</span></div><div><b>Σ</b><span>Greek capital sigma: add up the items that follow.</span></div><div><b>T, n, k, P</b><span>T is the number of trees. n is a count of places. k is how many top places you test. P is the number of truly unsafe places.</span></div><div><b>P̂ and the hat</b><span>A hat marks an estimate. P̂ is the risk score: it ranks places but is not a percent chance.</span></div><div><b>φ and λ (phi, lambda)</b><span>Latitude and longitude, used to put each place on a globe.</span></div><div><b>Spread (±)</b><span>How much a score moves between region layouts (standard deviation). Small means the score does not depend on luck.</span></div><div><b>Baseline</b><span>A simpler model tested the same way, to show what the forest adds.</span></div><div><b>Permutation importance</b><span>How much the score falls on unseen regions when one clue is shuffled. A fairer importance check.</span></div><div><b>TWI</b><span>Topographic wetness index: how easily water collects there. Flat, low ground scores high.</span></div><div><b>PET and AET</b><span>Potential and actual evapotranspiration: water that could, and does, leave the ground through evaporation and plants.</span></div><div><b>Aridity</b><span>A dryness index (potential evaporation divided by rainfall). Higher means drier.</span></div><div><b>α Priestley-Taylor</b><span>Actual evaporation as a percentage of potential evaporation.</span></div><div><b>Fluvisols</b><span>Young soils formed from river deposits.</span></div><div><b>pH</b><span>How acidic or alkaline something is. 7 is neutral.</span></div></div></section>
+<section class="sheet" data-n="08" data-name="Glossary" data-view="report" id="glossary"><h2>Glossary</h2>
+<p class="intro">Every term, symbol and short form used in this report, in plain words.</p><div class="gl"><div><b>Arsenic (As)</b><span>A natural element found in some rocks and soil. Drinking water with high arsenic over many years raises the risk of serious illness.</span></div><div><b><span class="unit">µg/L</span> and ppb</b><span>Micrograms per litre, a tiny amount. About one part per billion (ppb) in water.</span></div><div><b>WHO</b><span>World Health Organization. Its guideline for arsenic in drinking water is 10 µg/L.</span></div><div><b>Random forest</b><span>A model made of many decision trees that each guess, then vote or average.</span></div><div><b>Decision tree</b><span>A chain of yes/no questions that sorts places into groups.</span></div><div><b>Predictor / clue</b><span>A fact about a location the model uses, such as rainfall or soil type.</span></div><div><b>Base rate</b><span>The share of unsafe locations overall (about <span data-m="pct">19</span>%). A useful yardstick: guessing at random would get this.</span></div><div><b>Cross-validation (CV)</b><span>Testing a model on data it did not learn from, repeated in turns so every part gets a turn as the exam.</span></div><div><b>Spatial CV</b><span>Cross-validation where whole geographic regions are held out, to test prediction in new places.</span></div><div><b>ROC-AUC</b><span>Ranking skill from 0.5 (coin flip) to 1 (perfect): how often an unsafe place outranks a safe one.</span></div><div><b>PR-AUC</b><span>Average precision: how well unsafe places stay near the top of the list without many false alarms. Compare it with the base rate.</span></div><div><b>Precision</b><span>Of the places the model flagged, the share that were truly unsafe.</span></div><div><b>Recall</b><span>Of all truly unsafe places, the share the model flagged.</span></div><div><b>Top 10% / 20%</b><span>The riskiest 10% or 20% of places, ranked by the model.</span></div><div><b>K-means</b><span>A method that groups points by closeness. Here it makes <span data-m="blocks">100</span> geographic regions.</span></div><div><b>Gini impurity (G)</b><span>How mixed a group is: 0 means all safe or all unsafe.</span></div><div><b>Σ</b><span>Greek capital sigma: add up the items that follow.</span></div><div><b>T, n, k, P</b><span>T is the number of trees. n is a count of places. k is how many top places you test. P is the number of truly unsafe places.</span></div><div><b>P̂ and the hat</b><span>A hat marks an estimate. P̂ is the risk score: it ranks places but is not a percent chance.</span></div><div><b>φ and λ (phi, lambda)</b><span>Latitude and longitude, used to put each place on a globe.</span></div><div><b>Spread (±)</b><span>How much a score moves between region layouts (standard deviation). Small means the score does not depend on luck.</span></div><div><b>Baseline</b><span>A simpler model tested the same way, to show what the forest adds.</span></div><div><b>Permutation importance</b><span>How much the score falls on unseen regions when one clue is shuffled. A fairer importance check.</span></div><div><b>TWI</b><span>Topographic wetness index: how easily water collects there. Flat, low ground scores high.</span></div><div><b>PET and AET</b><span>Potential and actual evapotranspiration: water that could, and does, leave the ground through evaporation and plants.</span></div><div><b>Aridity</b><span>A dryness index (potential evaporation divided by rainfall). Higher means drier.</span></div><div><b>α Priestley-Taylor</b><span>Actual evaporation as a percentage of potential evaporation.</span></div><div><b>Fluvisols</b><span>Young soils formed from river deposits.</span></div><div><b>pH</b><span>How acidic or alkaline something is. 7 is neutral.</span></div></div></section>
 
 <section class="sheet" data-n="09" data-name="People" data-view="report" id="people">
-<p class="label">Team</p><h2>People involved</h2>
+<h2>People</h2>
+<p class="intro">Who made this, and the sources we used.</p>
 <div class="cards">
 <div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
 <div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
@@ -192,12 +201,12 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 </section>
 
 <section class="sheet lab" data-n="L1" data-name="What if?" data-view="whatif" id="whatif">
-<div class="labhead"><h2>What if?</h2><p class="small">Pick a square on the map, or move the sliders, and watch the score change.</p></div>
+<div class="labhead"><h2>What if?</h2><p class="small">Try a place: click a square on the map or move the sliders, and the model scores it right away.</p></div>
 <div class="labgrid">
 <div class="card labmap"><div class="wislot" id="mapslot-wi"><p class="small" id="wimaphint" hidden>Click a square on the map to load that area's typical values into the sliders.</p></div>
 <div class="wipick off" id="wipick"><label class="k" for="wiarea">Or pick an area from the list (works with the keyboard)</label><select class="sel" id="wiarea"></select></div></div>
 <aside class="card insp" aria-label="What if? inspector">
-<p class="small wicap" id="wicap">Checking for the local server…</p>
+<p class="small wicap" id="wicap">Checking for the app’s server…</p>
 <div class="wi off" id="wi">
 <div class="wimeter"><span class="k">Live score, 0 to 1 · final model</span>
 <div class="wimrow"><div class="win" id="wiscore">–</div><div class="witrack"><div class="fill" id="wifill"></div><div class="wicut" id="wicut"><span>cutoff</span></div></div></div></div>
@@ -211,30 +220,36 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 </div></aside>
 </div>
 <div class="card off" id="wilist"><h3>Saved predictions</h3><p class="small" id="wilcap"></p><div class="tbl" id="wiltbl"></div>
-<p class="wicsv"><a class="btn off" id="wicsv" href="/predictions.csv" download>Download CSV</a></p></div>
+<div class="exports off" id="wiexp" role="group" aria-label="Export saved predictions"><div class="exrow"><span class="k">Export saved predictions</span><a class="btn" href="/predictions.csv" download>Excel (CSV)</a><a class="btn" href="/predictions.pdf" data-pdf="saved_predictions.pdf" download>PDF</a></div><p class="small exmsg" aria-live="polite"></p></div></div>
 <div class="card howto"><h3>How to read this</h3>
 <p><b>A score, not a chance.</b> Unsafe places got extra weight in training, which shifts every score. Compare the score with the cutoff line, not with 50%.</p>
 <p><b>Known places: use the tested score.</b> The live score comes from the final model, which trained on every square on the map, so for a real square it is close to a lookup. The tested score comes from models that never saw that square's region.</p>
 <p><b>Clues, not causes.</b> Moving a slider shows how this model reacts, not what would happen to real groundwater.</p>
 <p><b>Areas, not wells.</b> Each slider set describes an area like those in the data, not one well. Click a square on the map to start from a real area.</p></div>
+<nav class="pager" aria-label="Next step"><a href="#/report/results" rel="prev">← Results</a><a class="pnext" href="#/history" rel="next">Next: compare and export runs →</a></nav>
 </section>
 
 <section class="sheet lab" data-n="L2" data-name="Run history" data-view="history" id="history">
-<div class="labhead"><h2>Run history</h2><p class="small" id="hcap">Checking for the local server…</p></div>
+<div class="labhead"><h2>Run history</h2><p class="small">Compare two saved runs side by side, then export them to Excel or PDF.</p></div>
 <div class="card">
+<p class="small" id="hcap">Checking for the app’s server…</p>
 <div class="hpick off" id="hpick"><label><span class="k">Run A</span><select class="sel" id="ha"></select></label><label><span class="k">Run B</span><select class="sel" id="hb"></select></label><a class="btn" id="hoa" href="/">Open run A</a><a class="btn" id="hob" href="/">Open run B</a></div>
+<div class="exports off" id="hexp" role="group" aria-label="Export">
+<div class="exrow"><span class="k">Export all runs</span><a class="btn" href="/runs.csv" download>Excel (CSV)</a><a class="btn" href="/runs.pdf" data-pdf="run_history.pdf" download>PDF</a><a class="btn" href="/runs.json" download>JSON</a></div>
+<div class="exrow"><span class="k">Export this comparison</span><button class="btn" id="hcmp" type="button">Excel (CSV)</button><button class="btn" id="hcmppdf" type="button">PDF</button></div>
+<p class="small exmsg" id="hexpmsg" aria-live="polite">Excel (CSV) is for working with the numbers. PDF is for reading or printing.</p></div>
 <div class="hnote off" id="hnotebox"><label class="k" for="hnote">Note for run B (what you changed or why)</label><input class="sel" id="hnote" maxlength="300" placeholder="e.g. leaf 30, same clues">
 <button class="btn" id="hsave" type="button">Save note</button><span class="small" id="hsaved" aria-live="polite"></span></div>
 <div class="tbl off" id="hwrap"></div>
-<div class="hexp off" id="hexp"><span class="k">Export</span><a class="btn" href="/runs.csv" download>All runs (CSV)</a><a class="btn" href="/runs.json" download>All runs (JSON)</a><button class="btn" id="hcmp" type="button">This comparison (CSV)</button><span class="small">CSV opens in Excel or Google Sheets: one row per run with its settings, scores and clue importance.</span></div>
 </div>
+<nav class="pager" aria-label="Next step"><a href="#/report/results" rel="prev">← Results</a><a class="pnext" href="#/run">Run the model again →</a></nav>
 </section>
 
-<section class="sheet lab" data-n="L3" data-name="Run experiment" data-view="run" id="lab-run">
-<div class="labhead"><h2>Run experiment</h2><p class="small">Train the model again with your own settings. Each finished run is saved to Run history.</p></div>
-<!--RUN--><div class="card"><span class="k">Re-run the experiment</span>
-<div class="runbox"><button class="btn primary" id="run" type="button" disabled>Run experiment</button><span class="small" id="runst">Checking for the local server…</span></div>
-<details class="rset off" id="rset" open><summary>Run settings</summary>
+<section class="sheet lab" data-n="L3" data-name="Run the model" data-view="run" id="lab-run">
+<div class="labhead"><h2>Run the model</h2><p class="small">Train the model on the data. The settings are already filled in, so you can just click the button.</p></div>
+<!--RUN--><div class="card"><div class="runbox"><button class="btn primary" id="run" type="button" disabled aria-describedby="runst">Run the model</button><span class="small" id="runst" role="status">Checking for the app’s server…</span></div>
+<ol class="rprog off" id="rprog" aria-label="Progress of this run"><li data-k="training">Train and test the model</li><li data-k="building report">Build the report</li><li data-k="done">Show the new results</li></ol>
+<details class="rset off" id="rset" open><summary>Run settings (optional)</summary>
 <div class="rgrid"><label><span class="k">Trees</span><input class="sel" id="rstrees" type="number" step="1"></label>
 <label><span class="k">Regions</span><input class="sel" id="rsblocks" type="number" step="1"></label>
 <label><span class="k">Threshold <span class="unit">(µg/L)</span></span><input class="sel" id="rsthr" type="number" step="any"></label></div>
@@ -243,7 +258,8 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <div class="rfeat" id="rsfeats"></div>
 <p class="small">The threshold decides what counts as "unsafe", so scores are only comparable between runs with the same threshold. Saved predictions made with other clues load the missing clues at typical values.</p>
 </details>
-<pre class="fx" id="runlog" aria-live="polite"></pre></div><!--/RUN--></section>
+<pre class="fx" id="runlog" aria-live="polite"></pre></div><!--/RUN-->
+<nav class="pager" aria-label="Next step"><a href="#/report/data" rel="prev">← Data</a><a class="pnext" href="#/report/results" rel="next">Next: Results →</a></nav></section>
 </main></div>
 <script>var DATA=/*__DATA__*/null/*__END__*/;</script>
 <script src="assets/js/core.js"></script>

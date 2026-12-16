@@ -83,9 +83,10 @@ def _slug(name):
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
-def to_csv(listed):
-    """CSV text of list_runs() output: id, note, settings and headline scores, then each metric for both
-    tests (random rows / unseen regions) and each clue's importance, in first-seen order."""
+def table(listed):
+    """(header, rows) of list_runs() output, for the CSV and PDF exports: id, note, settings and headline
+    scores, then each metric for both tests (random rows / unseen regions) and each clue's importance,
+    in first-seen order."""
     mets, feats = [], []
     for r in listed:
         mets += [m[0] for m in r.get("metrics", []) if m[0] not in mets]
@@ -93,17 +94,25 @@ def to_csv(listed):
     head = (["run_id", "note"] + [k for k, _ in EXPORT_META] + ["clues"]
             + [f"{_slug(m)}_{t}" for m in mets for t in ("random_rows", "regions")]
             + [f"importance_{f}" for f in feats])
-    buf = io.StringIO()
-    w = csv.writer(buf, lineterminator="\n")
-    w.writerow(head)
+    rows = []
     for r in listed:
         m = r.get("meta", {}) or {}
         mt = {x[0]: x for x in r.get("metrics", [])}
         im = {x[0]: x[1] for x in r.get("importance", [])}
-        w.writerow([r["id"], _cell(r.get("note", ""))] + [_num(m.get(k)) for _, k in EXPORT_META]
-                   + [" ".join(m.get("features", []) or [])]
-                   + [mt[n][i] if n in mt and len(mt[n]) > i else None for n in mets for i in (1, 2)]
-                   + [im.get(f) for f in feats])
+        rows.append([r["id"], r.get("note", "")] + [_num(m.get(k)) for _, k in EXPORT_META]
+                    + [" ".join(m.get("features", []) or [])]
+                    + [mt[n][i] if n in mt and len(mt[n]) > i else None for n in mets for i in (1, 2)]
+                    + [im.get(f) for f in feats])
+    return head, rows
+
+
+def to_csv(listed):
+    """CSV text of table(), with the formula guard on every text cell."""
+    head, rows = table(listed)
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(head)
+    w.writerows([_cell(v) for v in r] for r in rows)
     return buf.getvalue()
 
 

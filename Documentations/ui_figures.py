@@ -2,10 +2,11 @@
 """Figures 14-16 of the Final PIT document: two web report screenshots side by side, A and B,
 each under a bold title and in a thin black frame (the same layout as the first versions).
 
-  node tools/doc_screens.mjs Documentations/ui_screens      # take the six screenshots (server running)
-  python Documentations/ui_figures.py                        # writes fig14_ui.png, fig15_ui.png, fig16_ui.png
+  node tools/doc_screens.mjs Documentations/ui_screens_v10   # take the six screenshots (server running)
+  python Documentations/ui_figures.py [folder]               # default ui_screens_v10; writes fig14_ui.png, fig15_ui.png, fig16_ui.png
 """
 import pathlib
+import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -18,7 +19,7 @@ FIGS = {
     "fig15_ui.png": (("fig15a_results.png", "A. Results: Dual CV, Baselines & Budget Slider"),
                      ("fig15b_whatif.png", "B. Lab · What if?: Map Selection, Live vs. Tested Score & 11 Sliders")),
     "fig16_ui.png": (("fig16a_history.png", "A. Lab · Run History (Side-by-Side Run Comparison)"),
-                     ("fig16b_run.png", "B. Lab · Run Experiment (Validated Settings & 51 Clues)")),
+                     ("fig16b_run.png", "B. Lab · Run the Model (Validated Settings & 51 Clues)")),
 }
 
 
@@ -52,6 +53,6 @@ def compose(src, out):
 
 
 if __name__ == "__main__":
-    src = HERE / "ui_screens"
+    src = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "ui_screens_v10"
     for out in FIGS:
         compose(src, out)

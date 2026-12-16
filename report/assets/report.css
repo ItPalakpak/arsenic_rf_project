@@ -1,7 +1,7 @@
 /* THE 10% ACCENT: change only these lines to swap it (light: text and fills on paper; dark: on the dark sheet).
    Lichen olive now. Mulberry plum: #7a2e62 #8a3a72 #5e2049 / #e09ac8 #ecb6da #2a0c20. Slate sage: #4b5f56 #586d63 #3a4a43 / #a9c2b6 #c2d5cb #0f1a15. */
 :root{--acc-l:#55652a;--acc-l2:#617233;--acc-lh:#434f20;--acc-d:#b8c46e;--acc-d2:#cad58c;--acc-dink:#1a1f08}
-/* Draftline, one palette: warm paper and ink with a blue accent, in light and dark (data-theme, absent = auto).
+/* Draftline, one palette: warm paper and ink with an olive accent, in light and dark (data-theme, absent = auto).
    Elevation: desk (flowing background) < sheet (paper) < card < floating bar and panels. */
 :root{
 --desk:#e6ddcc;--desk-2:#d9cdb8;--paper:#fbf8f2;--card:#fffdf8;--well:#efe9de;
@@ -66,8 +66,22 @@ p{margin:0 0 12px;max-width:70ch}
 .brand{display:flex;align-items:center;gap:10px;font:800 1.05rem/1.1 var(--display);font-stretch:112%;letter-spacing:-.01em;color:var(--ink);text-decoration:none;white-space:nowrap;min-height:44px}
 .brand em{font-style:normal;color:var(--accent)}
 .brand svg.mark{width:30px;height:30px;flex:none}/* the favicon itself */
-.crumb{flex:1;min-width:0;color:var(--muted);font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sec{font-weight:600}
+/* step guide: the four steps of the main path, on every page; the current one is raised, the next one is outlined */
+.steps{display:flex;align-items:center;gap:6px;min-width:0;margin:0 auto}
+.steps a{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid transparent;border-radius:11px;color:var(--muted);font:600 .88rem var(--ui);text-decoration:none;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.steps a+a{margin-left:12px}
+.steps a+a::before{content:"";position:absolute;left:-17px;top:50%;width:10px;height:1px;background:var(--line-2)}
+.steps a:hover{color:var(--ink);background:var(--accent-soft)}
+.snum{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);font:600 .8125rem var(--mono)}
+.steps a[aria-current]{color:var(--ink);background:var(--card);border-color:var(--line);box-shadow:var(--sh-1),var(--hi)}
+.steps a[aria-current] .snum{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+.steps a.next{color:var(--ink);border:1px dashed color-mix(in srgb,var(--accent) 60%,transparent)}
+.stag{color:var(--accent);font:650 .8125rem var(--ui)}.stag[hidden]{display:none}
+.steps a.busy{color:var(--ink)}.steps a.busy .snum{background:var(--accent);border-color:transparent;color:var(--accent-ink);animation:pulse 1.2s ease-in-out infinite}
+.stime{font:500 .8125rem var(--mono)}
+.steps a.fresh,.steps a.fresh .stag{color:var(--accent-ink)}.steps a.fresh{background:var(--accent)}.steps a.fresh .snum{background:transparent;border-color:currentColor;color:inherit}
+/* narrower than a laptop: the guide gets its own row under the bar */
+@media(max-width:1139px){.tb{flex-wrap:wrap}.steps{order:9;flex:1 0 100%;margin:0;padding-top:6px;border-top:1px solid var(--line)}}
 .tcell{position:relative;margin-left:auto}
 .mcell{display:none}
 .ico{width:18px;height:18px;flex:none}
@@ -139,6 +153,7 @@ h3{font-size:1.14rem;line-height:1.25;font-weight:700;font-stretch:104%;margin-b
 .unit{text-transform:none}
 .rh{margin-top:36px}
 .step{margin-top:34px;font-size:1.2rem}
+.intro{font:400 1rem/1.5 var(--ui);color:var(--muted);margin:-8px 0 22px;max-width:64ch}
 .sheet[data-view="report"] b{font-weight:650}
 .sheet[data-view="report"] .box b,.sheet[data-view="report"] p>b:first-child{font-family:var(--ui);font-weight:700;font-size:.95em}
 ul.ref{margin:0;padding-left:20px}ul.ref li{margin-bottom:8px;max-width:72ch}
@@ -277,13 +292,25 @@ svg.defs{position:absolute;width:0;height:0;overflow:hidden}
 
 /* Report pager */
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:clamp(30px,4vw,48px);padding-top:18px;border-top:1px solid var(--line);font:400 .86rem var(--ui)}
-.pager span{color:var(--muted)}.pager .pnext{margin-left:auto}
+.pager span{color:var(--muted)}.pager .pnext{margin-left:auto}.pager .pstep+.pnext{margin-left:0}.pager .pstep{margin-left:auto}
 .pager a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;font:600 .875rem var(--ui);text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line-2);border-radius:11px;box-shadow:var(--sh-1),var(--hi);transition:transform .14s,box-shadow .14s}
 .pager a:hover{transform:translateY(-1px);box-shadow:var(--sh-2),var(--hi)}.pager a:active{transform:translateY(1px);box-shadow:var(--press)}
 
+.pager .pnext{color:var(--accent-ink);border-color:transparent;background:linear-gradient(180deg,var(--accent-2),var(--accent));box-shadow:var(--sh-1),inset 0 1px 0 rgba(255,255,255,.25)}
+.lab>.pager{margin-top:24px}
+
+/* one message above the page: a run finished, or there are no results yet */
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;width:100%;margin:0 auto;padding:14px 18px;background:var(--card);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r);box-shadow:var(--sh-1),var(--hi)}
+[data-surface="report"] .notice{max-width:880px}
+
+/* exports: one block per page, each file type beside its twin */
+.exports{display:grid;gap:10px;margin:0 0 16px;padding:14px 16px;background:var(--well);border:1px solid var(--line);border-radius:12px}
+.exrow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.exrow .k{flex:0 0 170px;color:var(--ink)}
+.exports .small{margin:0}.exmsg:empty{display:none}#wiexp{margin:14px 0 0}
+
 /* Lab */
 .labhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin:0 0 16px}
-.labhead h2{margin:0}.labhead p{margin:0}
+.labhead h2{margin:0}.labhead p{margin:0;max-width:none}
 .lab>.card+.card,.lab>.labgrid+.card,.lab>.card+.labgrid{margin-top:20px}
 .labgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,400px);gap:20px;align-items:start}
 .labmap{padding:14px}
@@ -312,7 +339,7 @@ svg.defs{position:absolute;width:0;height:0;overflow:hidden}
 #mapslot-wi #lmap{height:clamp(380px,calc(100vh - var(--toph) - 240px),760px)}
 #mapslot-ov #mapcap{display:none}
 .wipick{margin:14px 0 0;display:grid;gap:6px;max-width:520px}.wipick .sel{width:100%}
-#wilist .tbl{margin-top:8px}.wicsv{margin:12px 0 0}#wiltbl th{cursor:default}#wiltbl th:hover{color:inherit}#wiltbl .btn{min-height:44px;padding:8px 14px}
+#wilist .tbl{margin-top:8px}#wiltbl th{cursor:default}#wiltbl th:hover{color:inherit}#wiltbl .btn{min-height:44px;padding:8px 14px}
 .wiact{white-space:nowrap}
 .howto p{max-width:80ch}
 @media(max-width:980px){.labgrid{grid-template-columns:1fr}
@@ -342,8 +369,14 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--car
 .hnote{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 16px}.hnote label{flex-basis:100%}.hnote .sel{flex:1 1 280px}
 #hwrap th{cursor:default}#hwrap th:hover{color:inherit}#hwrap tr.grp td{font:700 .8125rem var(--ui);color:var(--muted);padding-top:18px;border-bottom:1px solid var(--line-2);background:transparent}
 #hwrap td.up{color:var(--ok);font-weight:600}#hwrap td.dn{color:var(--bad);font-weight:600}#hwrap tr.chg td:last-child{color:var(--accent)}
-.hexp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
 .runbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:8px}
+/* stages of a run */
+.rprog{display:flex;flex-wrap:wrap;gap:8px;list-style:none;counter-reset:rp;margin:14px 0 0;padding:0;font-size:.88rem}
+.rprog li{counter-increment:rp;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px 6px 8px;border:1px solid var(--line);border-radius:11px;color:var(--muted)}
+.rprog li::before{content:counter(rp);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);font:600 .8125rem var(--mono)}
+.rprog .now{color:var(--ink);font-weight:650;border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accent-soft)}
+.rprog .now::before{background:var(--accent);border-color:transparent;color:var(--accent-ink);animation:pulse 1.2s ease-in-out infinite}
+.rprog .ok::before{content:"✓";color:var(--ok);border-color:var(--ok)}
 #runlog{display:none;margin:14px 0 0;max-height:240px;overflow:auto;white-space:pre-wrap;font-size:.8125rem}
 .rset{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}.rset summary{cursor:pointer;font:650 .92rem var(--ui);min-height:44px;display:flex;align-items:center}
 .rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin:8px 0}.rgrid label{display:grid;gap:6px;min-width:0}.rgrid .sel{width:100%;min-width:0}
@@ -384,14 +417,17 @@ input[type=range]:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px var(--car
 
 /* small screens */
 @media(max-width:760px){.tb{gap:8px;padding:6px 12px;min-height:58px}.tb-in{padding:6px 12px}.shell{padding:16px 10px 56px}
-.crumb{display:none}.tlbl,.bt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.tlbl,.bt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .brand{gap:0}.seg a{min-width:0;padding:0 14px}.tcell{margin-left:auto}
-.status{flex-basis:100%;justify-content:flex-start;flex-wrap:wrap}.srun .sx{display:none}
+.status{flex-basis:100%;justify-content:flex-start;flex-wrap:wrap}.srun .sx,.sact{display:none}/* the tabs and the step guide above already link there */
 .sheet[data-view="report"]{border-radius:8px;font-size:1.02rem}
 .row,.dual .row,.dual.sd .row,#budbars .row{grid-template-columns:minmax(0,1fr) 64px;row-gap:4px}.dual.sd .row{grid-template-columns:minmax(0,1fr) 108px}
 .row>span:first-child{grid-column:1/-1}.row>span:first-child:empty{display:none}
 .hr{grid-template-columns:1.6rem minmax(0,1fr) 3rem}.hr .track{display:none}}
-@media(max-width:380px){.seg a{padding:0 10px}}
+/* phones: the four steps share one row, without the connecting lines and the Start/Next word (the dashed outline stays) */
+@media(max-width:640px){.steps{gap:4px;justify-content:space-between}.steps a{flex:1 1 auto;justify-content:center;gap:5px;padding:0 5px;font-size:.84rem}.steps a+a{margin:0}.steps a+a::before,.stag,.sx2{display:none}.snum{width:21px;height:21px}
+.exrow .k{flex-basis:100%}.pager .pnext,.pager .pstep{margin-left:0}}
+@media(max-width:380px){.seg a{padding:0 10px}.steps a{padding:0 4px;gap:4px}.steps a.busy .snum{display:none}}
 
 /* scroll bars in the theme: a warm ink thumb on a clear track, thin inside panels */
 :root{--sb-thumb:color-mix(in srgb,var(--ink) 30%,transparent);--sb-hover:color-mix(in srgb,var(--accent) 70%,transparent);scrollbar-color:var(--sb-thumb) var(--desk)}
@@ -411,7 +447,7 @@ pre.fx::-webkit-scrollbar-thumb,#runlog::-webkit-scrollbar-thumb{background:rgba
 .seg-s{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:24px}
 .seg-s::-webkit-scrollbar{display:none}.seg-s .toggle{flex:none;white-space:nowrap}
 .labtabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.labtabs::-webkit-scrollbar{display:none}.labtabs a{flex:none;white-space:nowrap}
-.hexp .small,.hnote .small{flex-basis:100%}}
+.hnote .small{flex-basis:100%}}
 /* a phone on its side: the bar scrolls away so the content keeps the little height there is */
 @media(max-height:500px) and (orientation:landscape){.topbar{position:relative}.wimeter{top:0}html{scroll-padding-top:16px}}
 #lmap .leaflet-control-attribution{font-size:.8125rem}
@@ -420,14 +456,14 @@ pre.fx::-webkit-scrollbar-thumb,#runlog::-webkit-scrollbar-thumb{background:rgba
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .skip{position:absolute;left:16px;top:-80px;z-index:70;background:var(--accent);color:var(--accent-ink);padding:12px 16px;border-radius:10px;font-weight:600;text-decoration:none}.skip:focus{top:12px}
 
-@media(prefers-reduced-motion:reduce){.desk-glow,.dl-flow,.dl-topo,.status[data-s="running"] .sdot{animation:none}
+@media(prefers-reduced-motion:reduce){.desk-glow,.dl-flow,.dl-topo,.status[data-s="running"] .sdot,.steps a.busy .snum,.rprog .now::before{animation:none}
 .enter,.enter .cards>.card,.enter .fig{animation:none}.side,.seg-ind,.witrack .fill{transition:none}
 .toggle:hover,.btn:hover:not(:disabled),.cards>.card:hover,.gl>div:hover,.hr:hover,.pager a:hover{transform:none}}
 
 /* print: the Report only, on white, without the desk, bars or Lab */
 @media print{
 :root:root:root{--paper:#fff;--card:#fff;--well:#f3f0ea;--ink:#201b17;--muted:#5a5349;--line:rgba(0,0,0,.18);--line-2:rgba(0,0,0,.3);--grid:rgba(0,0,0,.08);--accent:var(--acc-l);--accent-2:var(--acc-l);--accent-soft:transparent;--accent-ink:#fff;--tile:#fff;--bad:#c0283a;--ok:#176b3c;--hero-a:#fff;--hero-b:#fff;--sh-1:none;--sh-2:none;--sh-3:none;--hi:none;color-scheme:light}
-body{background:#fff}.desk,.side,.scrim,.topbar,.arch,.runlink,.pager,.sall,#mapbase{display:none!important}
+body{background:#fff}.desk,.side,.scrim,.topbar,.arch,.notice,.runlink,.pager,.sall,#mapbase{display:none!important}
 .shell{display:block;padding:0;max-width:none}main{display:block}
 .sheet[data-view]:not([data-view="report"]){display:none!important}
 .sheet[data-view="report"]{display:block!important;max-width:none;border:0;border-radius:0;box-shadow:none;padding:0 0 24px}

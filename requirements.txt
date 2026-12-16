@@ -17,3 +17,5 @@ click==8.5.0
 click-plugins==1.1.1.2
 cligj==0.7.2
 pyparsing==3.3.3
+# PDF exports (pure Python)
+reportlab==5.1.3

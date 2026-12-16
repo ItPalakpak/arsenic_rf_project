@@ -42,7 +42,7 @@ class SavedPredictionsTest(unittest.TestCase):
         sp.add(self.path, {"ph": 6.5, "temp": -3.0}, .12, .3, "r1", "=HYPERLINK(\"x\")", "-Coast")
         sp.add(self.path, {"ph": 8.0, "temp": 20.0}, .55, None, "r1", "plain, with comma")
         rows = list(csv.reader(io.StringIO(sp.to_csv(sp.load(self.path)))))
-        self.assertEqual(rows[0], sp._FIXED + ["ph", "temp"])
+        self.assertEqual(rows[0], sp.FIXED + ["ph", "temp"])
         self.assertEqual(rows[1][1], "plain, with comma")
         self.assertEqual(rows[1][6], "")  # no cutoff, so no verdict
         self.assertEqual(rows[2][1], "'=HYPERLINK(\"x\")")
