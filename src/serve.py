@@ -266,7 +266,7 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         # The custom header forces a CORS preflight for other websites, which we never allow.
         if not self._host_ok() or self.headers.get("X-Requested-With") != "report":
-            return self._send(403, '{"error":"forbidden"}')
+            return self._refuse(403, '{"error":"forbidden"}')
         if self.path in ("/predict", "/predictions"):
             return self._predict(save=self.path == "/predictions")
         if self.path == "/compare.pdf":
@@ -277,9 +277,9 @@ class H(BaseHTTPRequestHandler):
             rid = self.path[len("/runs/"):-len("/note")]
             return self._small_write(lambda b: runs.set_note(RUNS, rid, b.get("note")))
         if self.path != "/run":
-            return self._send(404, '{"error":"not found"}')
+            return self._refuse(404, '{"error":"not found"}')
         if not CAN_RUN:
-            return self._send(403, json.dumps({"error": RUN_REASON or CLOUD_NO_RUN}))
+            return self._refuse(403, json.dumps({"error": RUN_REASON or CLOUD_NO_RUN}))
         try:
             settings = run_settings.check(self._body(), ALLOWED, DEFAULTS)
         except ValueError as e:  # nothing runs on bad settings
@@ -291,6 +291,15 @@ class H(BaseHTTPRequestHandler):
         if not busy:
             threading.Thread(target=pipeline, args=(settings,), daemon=True).start()
         self._send(200, json.dumps(snapshot()))
+
+    def _refuse(self, code, body):
+        """Answer a POST that is not handled. Its body is read first: closing with unread data makes
+        Windows abort the connection now and then, and the browser never sees the answer."""
+        try:
+            self.rfile.read(min(max(int(self.headers.get("Content-Length") or 0), 0), MAX_TABLE))
+        except ValueError:
+            pass
+        self._send(code, body)
 
     def _body(self, limit=MAX_BODY):
         """Parsed JSON body, or None when there is none. Raises ValueError if too large or not JSON."""
