@@ -18,15 +18,15 @@ def para_text(p):
     return "".join(html.unescape(m.group(1) or "") for m in T_RE.finditer(p))
 
 def replace_in_para(p, old, new):
-    n = 0
+    n = 0; seen = 0  # go on after each replacement: the new text may contain the old one
     while True:
         ts = [(m.start(), m.end(), html.unescape(m.group(1) or "")) for m in T_RE.finditer(p)]
         joined = "".join(t for _, _, t in ts)
-        k = joined.find(old)
+        k = joined.find(old, seen)
         if k < 0:
             return p, n
         n += 1
-        end = k + len(old)
+        end = k + len(old); seen = k + len(new)
         pos = 0; newtexts = []
         placed = False
         for s, e, t in ts:
