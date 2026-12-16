@@ -1,5 +1,5 @@
 """Build "(revised v10).docx" from "(revised v9).docx" (stdlib only).
-usage: py -I make_v10.py v9.docx v10.docx --fig6 fig06.png [--fig14 a.png --fig15 b.png --fig16 c.png] [--text edits.json]
+usage: py -I make_v10.py v9.docx v10.docx --fig6 fig06.png [--fig13c f.png --fig14 a.png --fig15 b.png --fig16 c.png] [--text edits.json]
 """
 import argparse, html, json, re, struct, sys, zipfile
 
@@ -162,7 +162,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--fig6", required=True)
-    ap.add_argument("--fig14"); ap.add_argument("--fig15"); ap.add_argument("--fig16")
+    ap.add_argument("--fig13c"); ap.add_argument("--fig14"); ap.add_argument("--fig15"); ap.add_argument("--fig16")
     ap.add_argument("--text")
     a = ap.parse_args()
 
@@ -242,6 +242,11 @@ def main():
         cells.append(newc)
         cells = [re.sub(r'<w:sz w:val="22"/>', '<w:sz w:val="20"/>', c) for c in cells]
         head = r[: r.find("<w:tc>")]; tail = r[r.rfind("</w:tc>") + len("</w:tc>"):]
+        if i == 0:  # repeat the header on every page and keep it with the first data row
+            must("<w:trPr>" in head, "Table 2 header row has no row properties")
+            head = head.replace("<w:trPr>", "<w:trPr><w:tblHeader/>", 1)
+            must(all("<w:pPr>" not in c for c in cells), "Table 2 header cell already has paragraph properties")
+            cells = [re.sub(r'(<w:p(?: [^>]*)?>)', r'\1<w:pPr><w:keepNext/></w:pPr>', c) for c in cells]
         new_rows.append(head + "".join(cells) + tail)
     for old, new in zip(rows, new_rows):
         tbl = tbl.replace(old, new, 1)
@@ -282,6 +287,8 @@ def main():
 
     media = {}
     doc = replace_figure(doc, rels, media, "Figure 6. System architecture", a.fig6, width_emu=5943600)
+    if a.fig13c:
+        doc = replace_figure(doc, rels, media, "Figure 13C. ", a.fig13c)
     for cap_, f in (("Figure 14. ", a.fig14), ("Figure 15. ", a.fig15), ("Figure 16. ", a.fig16)):
         if f:
             doc = replace_figure(doc, rels, media, cap_, f, width_emu=5943600)
