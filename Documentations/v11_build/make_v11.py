@@ -17,7 +17,7 @@ SIZES = {"Normal": 22, "Heading1": 28, "Heading2": 24, "Heading3": 22, "Heading4
          "Heading1Char": 28, "Heading2Char": 24, "Heading3Char": 22, "Heading4Char": 24}  # half-points
 T2_WIDTHS = [2290, 1380, 1215, 1130, 1155, 2180]  # Table 2: alpha_Priestley_Taylor fits on one line at 11 pt
 FIGURES = {"Figure 2. ": "fig01_preparation.png", "Figure 3. ": "fig02_forest.png", "Figure 4. ": "fig_tree_example.png",
-           "Figure 5. ": "fig03_workflow.png", "Figure 13A. ": "flowchart_part1.png", "Figure 13B. ": "flowchart_part2.png",
+           "Figure 5. ": "fig03_workflow.png", "Figure 8. ": "fig06_confusion.png", "Figure 13A. ": "flowchart_part1.png", "Figure 13B. ": "flowchart_part2.png",
            "Figure 13C. ": "flowchart_part3.png"}
 TEXT = [("diamonds are decisions, and boxes with a thick border are key steps.", "and diamonds are decisions.")]
 SZ = re.compile(r'<w:sz(?:Cs)? w:val="\d+"/>')
@@ -125,7 +125,7 @@ def main():
     for cap, name in FIGURES.items():
         doc = v10.replace_figure(doc, rels, media, cap, str(pathlib.Path(a.figs) / name))
     doc = v10.replace_figure(doc, rels, media, "Figure 6. System architecture", a.fig6)
-    must(len(media) == 8, f"{len(media)} image files replaced, expected 8")
+    must(len(media) == 9, f"{len(media)} image files replaced, expected 9")
     parts.update(media)
 
     must(not SZ.search(doc[doc.find("<w:sdt>"):]), "a direct size is left after the cover")

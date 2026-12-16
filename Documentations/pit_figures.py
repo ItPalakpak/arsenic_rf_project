@@ -29,6 +29,8 @@ LIGHT = "#e8f1fc"
 BK = "#000000"
 DIAGRAMS = {"fig01_preparation.png", "fig02_forest.png", "fig03_workflow.png", "fig04_architecture.png", "fig_tree_example.png"}
 ONLY = None  # set by --diagrams: redraw only the diagram figures
+CONFUSION = None  # --confusion TP,FN,FP,TN: redraw only Figure 6 from the counts the document quotes,
+# for when ranked_wells.csv already belongs to a newer run
 RESULTS = os.path.join(ROOT, "outputs", "results.json")  # --results: draw from another run (e.g. the one the document quotes)
 
 plt.rcParams.update({
@@ -416,6 +418,9 @@ def main():
     # Figure 5: per-class precision, recall, F1 at the cutoff
     tp = int(((p >= cut) & (y == 1)).sum()); fp = int(((p >= cut) & (y == 0)).sum())
     fn = int(((p < cut) & (y == 1)).sum()); tn = int(((p < cut) & (y == 0)).sum())
+    if CONFUSION:
+        tp, fn, fp, tn = CONFUSION
+        assert tp + fn == pos_n and tp + fn + fp + tn == n, "the four counts do not add up to this data set"
     pu, ru = tp / (tp + fp), tp / (tp + fn); fu = 2 * pu * ru / (pu + ru)
     ps, rs = tn / (tn + fn), tn / (tn + fp); fs = 2 * ps * rs / (ps + rs)
     fig, ax = plt.subplots(figsize=(7.5, 4))
@@ -438,7 +443,7 @@ def main():
     cells = [(0, 1, tp, "Unsafe and flagged", "correct", BLUE), (1, 1, fn, "Unsafe but missed", "error", "white"),
              (0, 0, fp, "Safe but flagged", "error", "white"), (1, 0, tn, "Safe and not flagged", "correct", ORANGE)]
     for cx, cy, v, lab, kind, fc in cells:
-        ax.add_patch(plt.Rectangle((cx + 0.03, cy + 0.03), 0.94, 0.94, fc=fc, ec=INK if fc == "white" else fc, lw=1.5))
+        ax.add_patch(plt.Rectangle((cx + 0.03, cy + 0.03), 0.94, 0.94, fc=fc, ec=INK, lw=1.5))
         col = "white" if fc != "white" else INK
         ax.text(cx + 0.5, cy + 0.58, f"{v:,}", ha="center", fontsize=20, fontweight="bold", color=col)
         ax.text(cx + 0.5, cy + 0.32, f"{lab}\n({kind})", ha="center", va="center", fontsize=10, color=col)
@@ -523,6 +528,9 @@ if __name__ == "__main__":
     import sys
     if "--diagrams" in sys.argv:  # only the flow charts, architecture and tree (leave the data charts as they are)
         ONLY = DIAGRAMS
+    if "--confusion" in sys.argv:
+        CONFUSION = [int(v) for v in sys.argv[sys.argv.index("--confusion") + 1].split(",")]
+        ONLY = {"fig06_confusion.png"}
     if "--results" in sys.argv:
         RESULTS = sys.argv[sys.argv.index("--results") + 1]
     main()
