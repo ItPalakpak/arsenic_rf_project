@@ -105,8 +105,8 @@ def server(cx, cy, s=1.0):
         ax.plot([cx + 0.2 * s, cx + 3.0 * s], [y + 1.05 * s] * 2, color="#6ea3ea", lw=1.6, zorder=5)
 
 def browser(cx, cy, s=1.0):
-    rbox(cx - 6.5 * s, cy - 4.4 * s, 13 * s, 8.8 * s, "white", NAVY, lw=1.2, r=0.7, z=4)
-    ax.add_patch(Rectangle((cx - 6.5 * s, cy + 2.8 * s), 13 * s, 1.6 * s, fc=BLUE, ec=NAVY, lw=1.2, zorder=5))
+    rbox(cx - 6.5 * s, cy - 4.4 * s, 13 * s, 8.8 * s, "white", NAVY, lw=1, r=0.7, z=4)
+    ax.add_patch(Rectangle((cx - 6.5 * s, cy + 2.8 * s), 13 * s, 1.6 * s, fc=BLUE, ec=NAVY, lw=1, zorder=5))
     for k in range(3):
         ax.add_patch(Circle((cx - 5.6 * s + k * 0.9 * s, cy + 3.6 * s), 0.3 * s, fc="white", zorder=6))
     ramp = ["#efe4c4", "#e8b860", "#d9772f", "#b23a22", "#6e1424"]
@@ -121,7 +121,7 @@ def browser(cx, cy, s=1.0):
 
 def doc_icon(cx, cy, label, color, s=1.0):
     ax.add_patch(Polygon([(cx - 2.6 * s, cy - 3.4 * s), (cx + 2.6 * s, cy - 3.4 * s), (cx + 2.6 * s, cy + 2.2 * s),
-                          (cx + 1.4 * s, cy + 3.4 * s), (cx - 2.6 * s, cy + 3.4 * s)], fc="white", ec=NAVY, lw=1.2, zorder=4))
+                          (cx + 1.4 * s, cy + 3.4 * s), (cx - 2.6 * s, cy + 3.4 * s)], fc="white", ec=NAVY, lw=1, zorder=4))
     rbox(cx - 3.4 * s, cy - 2.2 * s, 6.8 * s, 2.6 * s, color, color, r=0.4, z=5)
     ax.text(cx, cy - 0.9 * s, label, color="white", fontsize=(9.5 * s)*FS, weight="bold", ha="center", va="center", zorder=6)
 
@@ -138,12 +138,12 @@ note(UX, 57.2, "Run experiments, compare runs,\ntry What if? values")
 person(UX, 33, shirt=GREEN, glasses=True); pill(UX, 25.6, "Maintainer")
 note(UX, 23.2, "Start the server, add data,\nretrain and rebuild the report")
 
-rbox(4, 30, 30, 58, "white", NAVY, lw=1.6, ls=(0, (5, 3)), r=2.5)
+rbox(4, 30, 30, 58, "white", NAVY, lw=1.4, ls=(0, (5, 3)), r=2.5)
 pill(19, 88, "User Devices")
 laptop(19, 72, s=1.05); ax.text(19, 65.6, "Laptop / Desktop\n(web browser)", ha="center", va="top", fontsize=(10.5)*FS, weight="bold", color=INK)
 phone(19, 49); ax.text(19, 43.2, "Phone / Tablet\n(offline report only)", ha="center", va="top", fontsize=(10.5)*FS, weight="bold", color=INK)
 
-rbox(66, 70, 90, 29, PANEL, PANEL_EDGE, lw=1.6, r=2.5)
+rbox(66, 70, 90, 29, PANEL, PANEL_EDGE, lw=1.4, r=2.5)
 pill(111, 99, "System Services")
 database(80, 88); ax.text(80, 80.6, "Data Files", ha="center", va="top", fontsize=(11)*FS, weight="bold")
 note(80, 78.0, "Eawag CSVs (56,101 places),\nPhilippine studies", fs=9.2)
@@ -181,7 +181,7 @@ ax.text(115, 47.4, "page + JSON", fontsize=(9)*FS, style="italic", ha="center", 
 ax.text(60, 47.4, "opens the page", fontsize=(9)*FS, style="italic", ha="center", color=INK)
 arrow([(UX + 4.5, 95), (UX + 10, 95), (UX + 10, 102), (158, 102), (158, 47), (152.0, 47)])
 
-rbox(28, -2.6, 104, 4.4, "#e3edf9", PANEL_EDGE, lw=1.2, r=2.0)
+rbox(28, -2.6, 104, 4.4, "#e3edf9", PANEL_EDGE, lw=1.4, r=2.0)
 ax.text(80, -0.4, "System Architecture of the Groundwater Arsenic Risk Prediction and Testing Triage System",
         ha="center", va="center", fontsize=(11.5)*FS, weight="bold", color=NAVY)
 

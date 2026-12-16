@@ -5,7 +5,7 @@ System flow chart parts 13A, 13B and 13C of the Final PIT document, drawn as SVG
 Same content and layout as the pictures first placed in the document (which had no source script),
 in the diagram style used everywhere: white nodes, solid black borders, black text, oval start/end.
 Each node hugs its text with one small, even padding (diagram_fit.py).
-A key step has a thicker border instead of a colour; "[NEW]" in a title marks steps added since the
+Every box has the same border width; "[NEW]" in a title marks steps added since the
 original flowchart.svg.
 
   python Documentations/flowchart_parts.py            # writes flowchart_part1.svg ... part3.svg here
@@ -22,7 +22,7 @@ import diagram_fit as fitlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 SANS = "Arial, Helvetica, sans-serif"
-BK, WH, KEY_W = "#000000", "#ffffff", 4.5
+BK, WH = "#000000", "#ffffff"
 
 
 class Chart:
@@ -59,12 +59,12 @@ class Chart:
         tw, th = fitlib.block(items, gap)
         return fitlib.fit(kind, tw, th, self.tf * 0.8, self.tf * 0.53, **kw)
 
-    def proc(self, cx, cy, w, h, title, sub=None, key=False):
+    def proc(self, cx, cy, w, h, title, sub=None):
         items = self._items(title, sub)
         w1, h1 = self._fit("rect", items)
         self.snap.add(cx, cy, w, h, w1, h1)
         self.out.append(f'<rect x="{cx - w1 / 2:.1f}" y="{cy - h1 / 2:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="6" fill="{WH}" '
-                        f'stroke="{BK}" stroke-width="{KEY_W if key else 2.5}"/>')
+                        f'stroke="{BK}" stroke-width="2.5"/>')
         self._lines(cx, cy, items)
 
     def data(self, cx, cy, w, h, title, sub=None, sk=24):
@@ -135,9 +135,8 @@ class Chart:
                         f'fill="{WH}" stroke="{BK}" stroke-width="2"/>')
         self.out.append(f'<line x1="{c1 - 4}" y1="{r2}" x2="{c1 + sw * 0.35}" y2="{r2}" stroke="{BK}" stroke-width="2" stroke-dasharray="5 4"/>')
         self.out.append(f'<rect x="{c1 + sw * 0.35}" y="{r2 - sh / 2}" width="{sw * 0.65}" height="{sh}" rx="3" fill="{WH}" stroke="{BK}" stroke-width="2"/>')
-        self.out.append(f'<rect x="{c2}" y="{r2 - sh / 2}" width="{sw}" height="{sh}" rx="3" fill="{WH}" stroke="{BK}" stroke-width="{KEY_W}"/>')
         for cx_, cy_, lab in ((c0, r1, "Start / end"), (c1, r1, "Process"), (c2, r1, "Data in / out"),
-                              (c0, r2, "Decision"), (c1, r2, "Note"), (c2, r2, "Key step")):
+                              (c0, r2, "Decision"), (c1, r2, "Note")):
             self.t(cx_ + sw + 14, cy_ + s * 0.36, lab, s, False, "start")
         if new_line:
             r3 = y + h * 0.84
@@ -194,12 +193,12 @@ def part1():
     c.arrow(cx, 1331, 1369)
     c.proc(cx, 1411, w, 82, "Round k of 5", "train on 4/5 · test on held-out 1/5")
     c.arrow(cx, 1452, 1492)
-    c.proc(cx, 1537, w, 86, "Train Random Forest (100 trees)", "on the training part only", key=True)
+    c.proc(cx, 1537, w, 86, "Train Random Forest (100 trees)", "on the training part only")
     c.note(nx, 1490, nw, 93, ["Bootstrap sample per tree; 3 random clues per split.",
                               "At least 30 locations per leaf (tuned via experiments.py).",
                               "Balanced subsample weights for the 19.1% unsafe class."], cx + w / 2, 1537)
     c.arrow(cx, 1580, 1621)
-    c.proc(cx, 1666, w, 86, "Score held-out fold (+ shuffle check)", "average leaf unsafe shares → 0 to 1", key=True)
+    c.proc(cx, 1666, w, 86, "Score held-out fold (+ shuffle check)", "average leaf unsafe shares → 0 to 1")
     c.note(nx, 1619, nw, 93, ["Risk score = mean of 100 weighted leaf shares (not a %).",
                               "NEW in layout 0: also shuffles each clue twice on the",
                               "held-out regions to record permutation ROC-AUC drops."], cx + w / 2, 1666)
@@ -230,7 +229,7 @@ def part2():
                               "4 folds so the cutoff never sees its own test answers",
                               "(best in-sample F1 = 0.441 at cutoff 0.44)."], cx + w / 2, 349)
     c.arrow(cx, 399, 450)
-    c.proc(cx, 503, w, 100, "Compare Test A vs. Test B + 3 Baselines", "leakage gap (0.855 vs. 0.728 ± 0.009)", key=True)
+    c.proc(cx, 503, w, 100, "Compare Test A vs. Test B + 3 Baselines", "leakage gap (0.855 vs. 0.728 ± 0.009)")
     c.note(nx, 450, nw, 107, ["Tests Gradient Boosting (0.728), Logistic Regression",
                               "(0.710), Single Tree (0.596), and Random (0.500) on",
                               "the exact same unseen regions (RF layout 0 = 0.742)."], cx + w / 2, 503)
@@ -256,7 +255,7 @@ def part2():
     c.arrow(cx, 1167, 1219)
     c.data(cx, 1274, w, 104, "Write Pipeline Outputs", "ranked_wells.csv · results.json · feature_importance.png", sk=28)
     c.arrow(cx, 1326, 1378)
-    c.proc(cx, 1430, w, 100, "Build Self-Contained HTML Report", "build_report.py + inline.py + flowchart.py → report.html", key=True)
+    c.proc(cx, 1430, w, 100, "Build Self-Contained HTML Report", "build_report.py + inline.py + flowchart.py → report.html")
     c.note(nx, 1376, nw, 108, ["Inlines assets/report.css & 9 JS modules, injects",
                                "results.json, redraws dynamic SVG flowchart, and",
                                "archives snapshot to runs/<YYYY-MM-DD_HHMMSS>/."], cx + w / 2, 1430)
@@ -281,20 +280,20 @@ def part3():
                               "If template/assets changed, rebuilds report.html from",
                               "results.json in seconds without retraining."], cx + w / 2, 386)
     c.arrow(cx, 440, 493)
-    c.proc(cx, 549, w, 105, "Serve report.html on 127.0.0.1", "Host check + X-Requested-With: report CSRF guard", key=True)
+    c.proc(cx, 549, w, 105, "Serve report.html on 127.0.0.1", "Host check + X-Requested-With: report CSRF guard")
     c.arrow(cx, 602, 659)
     c.dec(cx, 754, w, 184, [("Which user action", 23, True), ("in browser?", 23, True)])
     c.path([(cx - w / 2, 754), (304, 754), (304, 935)]); c.t(379, 735, "Report / History", 19, True)
     c.path([(cx, 846), (cx, 893), (965, 893), (965, 935)]); c.t(965, 878, "What if? Sliders", 19, True)
     c.path([(cx + w / 2, 754), (1660, 754), (1660, 935)]); c.t(1400, 735, "Run the model", 19, True)
     c.proc(304, 997, 496, 118, "Explore Report & History", "2° map · errors · budget · compare runs")
-    c.proc(965, 997, 540, 118, "Adjust 11 Sliders or Click Map", "predict.clean() checks finite numbers", key=True)
+    c.proc(965, 997, 540, 118, "Adjust 11 Sliders or Click Map", "predict.clean() checks finite numbers")
     c.proc(1660, 997, 548, 118, "Validate Settings (POST /run)", "trees 10–300 · regions 10–300 · ≤51 clues")
     for x in (304, 965, 1660):
         c.arrow(x, 1056, 1143)
     c.data(304, 1202, 496, 111, "View / Print / Save Note", "GET /runs · POST /runs/<id>/note")
     c.data(965, 1202, 540, 111, "Score + Calibrated Chance", "live score, tested OOF score, save, CSV / PDF export")
-    c.proc(1660, 1202, 548, 111, "Staged Run & Atomic Promote", "*.new.* → runs.promote() + archive()", key=True)
+    c.proc(1660, 1202, 548, 111, "Staged Run & Atomic Promote", "*.new.* → runs.promote() + archive()")
     c.path([(304, 1258), (304, 1368), (1660, 1368), (1660, 1258)], head=False)
     c.path([(965, 1258), (965, 1368)], head=False)
     c.arrow(cx, 1368, 1430)

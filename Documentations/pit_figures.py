@@ -24,9 +24,9 @@ OUT = os.path.join(HERE, "pit_figures")
 # reference palette (dataviz skill, light mode): slot 1 blue, slot 2 orange; grays for context
 BLUE, ORANGE, GRAY, INK, MUTED = "#257de0", "#f47230", "#9c9c9c", "#191919", "#666666"
 LIGHT = "#e8f1fc"
-# diagrams (flow charts, architecture, tree): white nodes, solid black borders, black text, no colour fills;
-# a key step gets a thicker border instead of a colour
-BK, KEY_LW = "#000000", 4.0
+# diagrams (flow charts, architecture, tree): white nodes, solid black borders, black text, no colour fills,
+# and the same border width on every box
+BK = "#000000"
 DIAGRAMS = {"fig01_preparation.png", "fig02_forest.png", "fig03_workflow.png", "fig04_architecture.png", "fig_tree_example.png"}
 ONLY = None  # set by --diagrams: redraw only the diagram figures
 RESULTS = os.path.join(ROOT, "outputs", "results.json")  # --results: draw from another run (e.g. the one the document quotes)
@@ -135,8 +135,8 @@ def snapping(tol=0.06):
     SNAP = fitlib.Snap(tol)
 
 
-def flow(name, steps, title, rows=1, filled=()):
-    """Boxes joined by arrows. steps = [(heading, detail)]. filled = key steps, drawn with a thick border."""
+def flow(name, steps, title, rows=1):
+    """Boxes joined by arrows. steps = [(heading, detail)]."""
     per = -(-len(steps) // rows)
     w, h, gap = 3.0, 1.5, 0.7
     fig, ax = plt.subplots(figsize=(per * (w + gap) * 0.95, rows * 2.3 + 0.6))
@@ -148,9 +148,8 @@ def flow(name, steps, title, rows=1, filled=()):
         if r % 2:  # snake layout: second row runs right to left
             c = per - 1 - c
         x, y = c * (w + gap), -r * 2.2 - h
-        on = i in filled
         blk = stack(ax, x + w / 2, y + h / 2, [(f"{i + 1}. {head}", 11.5, True), (detail, 9.5, False)], gap=5)
-        pos.append(fit_box(ax, blk, None, lw=KEY_LW if on else 2))
+        pos.append(fit_box(ax, blk, None))
     ttl.set_position((min(p[0] for p in pos), max(p[3] for p in pos) + 0.3))  # title just above the compact boxes
     for (a0, b0, a1, b1), (c0, d0, c1, d1) in zip(pos, pos[1:]):  # compact boxes: arrows from edge to edge
         if abs((b0 + b1) - (d0 + d1)) < 0.5:  # same row
@@ -217,7 +216,7 @@ def architecture():
                                     ec=BK, lw=1.0))
         ax.text(x + 0.15, y + h - 0.25, label, fontsize=9.5, fontweight="bold", color=BK)
     snapping()
-    def box(x, y, w, h, head, detail, ic, on=False, data=False, stack=False):
+    def box(x, y, w, h, head, detail, ic, data=False, stack=False):
         """Icon, title and detail packed together; the box hugs them with the small padding."""
         r = fig.canvas.get_renderer()
         inv = ax.transData.inverted()
@@ -246,7 +245,7 @@ def architecture():
             icon(ax, ic, left + isz / 2, hy, BK)
             hb = ht.get_window_extent(r).transformed(inv)
             blk = (min(blk[0], left), blk[1], max(blk[2], hb.x1), max(blk[3], hy + isz / 2))
-        fit_box(ax, blk, (x, y, x + w, y + h), lw=KEY_LW if on else 2, slant=0.18 if data else 0.0, rs=0.1)
+        fit_box(ax, blk, (x, y, x + w, y + h), slant=0.18 if data else 0.0, rs=0.1)
     def lab(x, y, t, ha="left"):
         ax.text(x, y, t, fontsize=8.6, color=BK, ha=ha, va="center", style="italic")
     ax.text(0.05, 7.4, "System architecture: local Python server and web report", fontsize=13, fontweight="bold", color=BK)
@@ -259,9 +258,9 @@ def architecture():
     box(0.15, 0.3, 2.4, 1.55, "One-click launcher", "start_server.bat\nport check 8000 / 8010-19", "launch", stack=True)
     box(3.2, 4.95, 3.1, 1.55, "Report views (offline)", "overview · risk and error map\nhotspots · 74 countries · PH context\nmethod · results · model card", "browser")
     box(6.65, 4.95, 3.1, 1.55, "Lab views", "What if? (11 sliders)\nsaved predictions and CSV\nrun history and export · run settings", "sliders")
-    box(3.2, 2.45, 3.1, 1.45, "HTTP router and guard", "localhost only · X-Requested-With\nGET /status /runs\nPOST /run /predict", "server", on=True)
+    box(3.2, 2.45, 3.1, 1.45, "HTTP router and guard", "localhost only · X-Requested-With\nGET /status /runs\nPOST /run /predict", "server")
     box(6.65, 2.45, 3.1, 1.45, "Checks and state", "run_settings.py · predict.py\nsaved_predictions.py\nruns.py · inline.py", "shield")
-    box(3.2, 0.25, 3.1, 1.4, "ML and report pipeline", "well_risk_rf.py (forest, 2 tests,\ncalibration) · build_report.py", "gear", on=True)
+    box(3.2, 0.25, 3.1, 1.4, "ML and report pipeline", "well_risk_rf.py (forest, 2 tests,\ncalibration) · build_report.py", "gear")
     box(6.65, 0.25, 3.1, 1.4, "Data and saved files", "Eawag CSVs · PH studies\nmodel.joblib · results.json\nreport.html · runs/", "database", data=True)
     elbow(ax, [(2.45, 5.75), (3.2, 5.75)])                                   # offices -> report
     elbow(ax, [(2.45, 3.25), (2.8, 3.25), (2.8, 5.35), (3.2, 5.35)])         # researchers -> report
@@ -307,11 +306,10 @@ def example_tree(nodes):
             continue
         x, y, leaf = pos[i], yof(depth[i]), nd["l"] < 0
         w, h = (1.38, 0.95) if leaf else (2.85, 0.95)
-        hot = leaf and nd["unsafe"] >= 0.3
         old = (x - w / 2, y, x + w / 2, y + h)
         if leaf:
             blk = stack(ax, x, y + h / 2, [(f"{nd['unsafe']:.0%} unsafe", 10.5, True), (f"{nd['n']:,} places", 8.8, False)])
-            fit_box(ax, blk, old, lw=KEY_LW if hot else 1.8, rs=0.06)
+            fit_box(ax, blk, old, lw=1.8, rs=0.06)
         else:
             t = nd["t"] / 10 if nd["f"] == "pH_subsoil" else nd["t"]
             tv = f"{t:,.0f}" if t >= 100 else f"{t:.3g}"
@@ -327,7 +325,6 @@ def example_tree(nodes):
                 ax.text((x + cx) / 2, mid + 0.09, word, ha="center", fontsize=8.8, color=BK, style="italic")
     ax.text(0, top + 0.35, "One real decision tree from our data (3 questions deep)",
             fontsize=13, fontweight="bold", color=BK)
-    ax.text(W, top + 0.35, "thick border = 30% or more unsafe", ha="right", fontsize=9.5, color=BK)
     save(fig, "fig_tree_example.png")
 
 
@@ -374,14 +371,14 @@ def main():
                              f"{m['threshold']:g} or less = 0 safe ({n - pos_n:,})".replace("ug", "µg")),
         ("Pick 11 clues", "climate, water balance,\nground and soil"),
         ("Make 100 regions", "group nearby places\n(location is never a clue)"),
-    ], "Getting the data ready", rows=2, filled=(2,))
+    ], "Getting the data ready", rows=2)
 
     # Figure 2: how the forest scores one place (elbow connectors: one trunk line splits to every tree)
     fig, ax = plt.subplots(figsize=(10, 5.4)); ax.set_xlim(0, 10); ax.set_ylim(0, 5.9); ax.axis("off")
     snapping()
-    def box(x, y, w, h, text, on=False, size=10.5):
+    def box(x, y, w, h, text, size=10.5):
         blk = stack(ax, x + w / 2, y + h / 2, [(text, size, False)])
-        fit_box(ax, blk, (x, y, x + w, y + h), lw=KEY_LW if on else 2)
+        fit_box(ax, blk, (x, y, x + w, y + h))
     box(2.5, 4.6, 5, 0.8, "One place: its 11 clues\n(rainfall, wet ground, river soils ...)")
     trees = [(0.2, "Tree 1"), (2.6, "Tree 2"), (5.4, "Tree 3"), (7.8, "Tree 100")]
     for x, t in trees:
@@ -390,7 +387,7 @@ def main():
         elbow(ax, [(x + 1.0, 2.75), (x + 1.0, 2.4), (5, 2.4), (5, 2.05)], head=False)
     elbow(ax, [(5, 2.4), (5, 2.05)])
     ax.text(5.0, 3.2, ". . .", ha="center", fontsize=16, color=BK)
-    box(2.5, 1.25, 5, 0.8, "Average of the 100 tree scores = risk score (0 to 1)", on=True)
+    box(2.5, 1.25, 5, 0.8, "Average of the 100 tree scores = risk score (0 to 1)")
     box(0.3, 0.05, 4.4, 0.8, f"Score at or above {cut:g}?\nPut the place on the 'test first' list", size=9.5)
     box(5.3, 0.05, 4.4, 0.8, "Calibration curve turns the score\ninto a chance (for example 0.50 → 24%)", size=9.5)
     elbow(ax, [(5, 1.25), (5, 1.05), (2.5, 1.05), (2.5, 0.85)]); elbow(ax, [(5, 1.25), (5, 1.05), (7.5, 1.05), (7.5, 0.85)])
@@ -414,7 +411,7 @@ def main():
         ("Test twice", "A: random rows\nB: whole unseen regions"),
         ("Measure", "score, hit rate, errors,\nsimpler models"),
         ("Save and show", "final model, ranked list,\nweb report"),
-    ], "From raw data to the finished tool", rows=2, filled=(3,))
+    ], "From raw data to the finished tool", rows=2)
 
     # Figure 5: per-class precision, recall, F1 at the cutoff
     tp = int(((p >= cut) & (y == 1)).sum()); fp = int(((p >= cut) & (y == 0)).sum())

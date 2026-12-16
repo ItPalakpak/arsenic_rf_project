@@ -28,7 +28,6 @@ W, H, OY = 1240, 2800, 80
 # "css" is the copy drawn into the web page (no fixed size); "light" is the file for documents.
 _BW = dict(ink="#000000", paper="#ffffff", muted="#000000", bg="#ffffff")
 THEMES = {"css": dict(_BW), "light": dict(_BW)}
-KEY_W = 4.5  # key steps: a thicker border instead of a colour
 PX, PY = 12, 8  # one small padding for every node: sides, top and bottom
 
 
@@ -83,12 +82,12 @@ def make_svg(meta=None, theme="css"):
         tw, th = fitlib.block([(a, b, c) for a, b, c, _ in items], gap)
         return fitlib.fit(kind, tw, th, PX, PY, **kw)
 
-    def proc(cx, cy, w, h, title, sub=None, key=False):
+    def proc(cx, cy, w, h, title, sub=None):
         items = body(title, sub)
         w1, h1 = size("rect", items)
         snap.add(cx, cy, w, h, w1, h1)
         add(f'<rect x="{cx - w1 / 2:.1f}" y="{cy - h1 / 2:.1f}" width="{w1:.1f}" height="{h1:.1f}" rx="5" '
-            f'fill="{paper}" stroke="{ink}" stroke-width="{KEY_W if key else 2}"/>')
+            f'fill="{paper}" stroke="{ink}" stroke-width="2"/>')
         lines(cx, cy, items)
 
     def data(cx, cy, w, h, title, sub=None, sk=22):
@@ -147,9 +146,8 @@ def make_svg(meta=None, theme="css"):
     add(f'<polygon points="{lx[0] + 19},76 {lx[0] + 38},89 {lx[0] + 19},102 {lx[0]},89" fill="{paper}" stroke="{ink}" stroke-width="1.5"/>')
     add(f'<rect x="{lx[1]}" y="78" width="38" height="18" rx="3" fill="{paper}" stroke="{ink}" stroke-width="1.2"/>')
     add(f'<line x1="{lx[1] - 14}" y1="87" x2="{lx[1]}" y2="87" stroke="{ink}" stroke-width="1.5" stroke-dasharray="4 3"/>')
-    add(f'<rect x="{lx[2]}" y="78" width="38" height="18" rx="3" fill="{paper}" stroke="{ink}" stroke-width="{KEY_W}"/>')
     for x, y, s in ((lx[0], 50, "Start / end"), (lx[1], 50, "Process"), (lx[2], 50, "Data in / out"),
-                    (lx[0], 93, "Decision"), (lx[1], 93, "Note"), (lx[2], 93, "Key step")):
+                    (lx[0], 93, "Decision"), (lx[1], 93, "Note")):
         t(x + 46, y, s, 12, False, ink, "start")
 
     # ---- phase 1
@@ -194,13 +192,13 @@ def make_svg(meta=None, theme="css"):
     arrow([(cx, 1125), (cx, 1170)])
     proc(cx, 1205, bw, 70, f"Round k of {folds}", f"train on {folds - 1}/{folds} · test on the other 1/{folds}")
     arrow([(cx, 1240), (cx, 1285)])
-    proc(cx, 1320, bw, 70, f"Train Random Forest ({trees} trees)", "on the training part only", key=True)
+    proc(cx, 1320, bw, 70, f"Train Random Forest ({trees} trees)", "on the training part only")
     note(1320, ["Each tree learns from a bootstrap sample of the rows.",
                 "Each split sees a random subset of the predictors.",
                 "At least 30 locations per leaf. Class weights are balanced",
                 f"for the minority unsafe class ({pos}% of locations)."], cx + bw / 2)
     arrow([(cx, 1355), (cx, 1400)])
-    proc(cx, 1435, bw, 70, "Score the held-out part", "average of the tree scores → 0 to 1", key=True)
+    proc(cx, 1435, bw, 70, "Score the held-out part", "average of the tree scores → 0 to 1")
     note(1435, ["Each tree gives a score: the weighted share of unsafe",
                 "places in the leaf where the location lands.",
                 "Risk score = average of all tree scores. Not a % chance."], cx + bw / 2)
@@ -225,7 +223,7 @@ def make_svg(meta=None, theme="css"):
     note(2075, ["ROC-AUC: ranking skill (0.5 = chance, 1 = perfect).", "PR-AUC: precision across all cut-offs.",
                 "Precision and recall in the riskiest 10% and 20%.", "F1: at cut-off 0.5 and at the best cut-off."], cx + bw / 2)
     arrow([(cx, 2115), (cx, 2155)])
-    proc(cx, 2190, bw, 70, "Compare test A with test B", "the gap = how much a random test overstates", key=True)
+    proc(cx, 2190, bw, 70, "Compare test A with test B", "the gap = how much a random test overstates")
     note(2190, ["Same model, same data, only the split differs.", "Test B (mean ± spread over layouts) is reported,", "beside simpler models tested on the same regions."], cx + bw / 2)
     arrow([(cx, 2225), (cx, 2265)])
     proc(cx, 2300, bw, 70, "Rank locations by test B score", "highest score = test first")

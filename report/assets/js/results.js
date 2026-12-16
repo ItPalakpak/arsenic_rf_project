@@ -45,11 +45,11 @@ var elb=function(x0,y0,x1,y1){var my=(y0+y1)/2,r=Math.min(10,Math.abs(x1-x0)/2),
 return 'M'+x0+','+y0+' L'+x0+','+(my-r)+' Q'+x0+','+my+' '+(x0+s*r)+','+my+' L'+(x1-s*r)+','+my+' Q'+x1+','+my+' '+x1+','+(my+r)+' L'+x1+','+y1};
 // each box hugs its two lines with one small padding (12 px sides, 8 px top and bottom), measured in the same font
 var mc=document.createElement('canvas').getContext('2d'),mw=function(s,f){mc.font=f;return mc.measureText(s).width*1.03};
-TR.forEach(function(n,i){if(!(i in dp))return;var x=X(i),y=Y(i),leaf=n.l<0,hot=leaf&&n.unsafe>=.3,q;
+TR.forEach(function(n,i){if(!(i in dp))return;var x=X(i),y=Y(i),leaf=n.l<0,q;
 if(leaf){q=Math.round(n.unsafe*100)+'% unsafe'}else{var tv=n.f==='pH_subsoil'?(n.t/10).toFixed(1):(n.t>=100?Math.round(n.t).toLocaleString():n.t);q=(n.f==='pH_subsoil'?'Subsoil pH':(FN[n.f]||n.f).replace(/ \(.*\)/,''))+' ≤ '+tv+(UN[n.f]||'')+'?'}
 var sub=n.n.toLocaleString()+' places'+(leaf?'':' · '+Math.round(n.unsafe*100)+'% unsafe'),w=Math.max(mw(q,'700 13.5px Arial, Helvetica, sans-serif'),mw(sub,'12px Arial, Helvetica, sans-serif'))+24;
 if(!leaf)[[n.l,'yes'],[n.r,'no']].forEach(function(c){var cx=X(c[0]),cy=Y(c[0]);ts+='<path d="'+elb(x,y+BH,cx,cy)+'" fill="none" stroke="#000" stroke-width="2" marker-end="url(#tah)"/><text x="'+(x+cx)/2+'" y="'+((y+BH+cy)/2-6)+'" font-size="12" font-style="italic" fill="#000" text-anchor="middle">'+c[1]+'</text>'});
-ts+='<rect x="'+(x-w/2).toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+BH+'" rx="6" fill="#fff" stroke="#000" stroke-width="'+(hot?4.5:2)+'"/>';
+ts+='<rect x="'+(x-w/2).toFixed(1)+'" y="'+y+'" width="'+w.toFixed(1)+'" height="'+BH+'" rx="6" fill="#fff" stroke="#000" stroke-width="2"/>';
 ts+='<text x="'+x+'" y="'+(y+19)+'" font-size="13.5" font-weight="700" fill="#000" text-anchor="middle">'+esc(q)+'</text>';
 ts+='<text x="'+x+'" y="'+(y+35)+'" font-size="12" fill="#000" text-anchor="middle">'+esc(sub)+'</text>'});
 $('tree').innerHTML='<svg viewBox="0 0 '+TW+' '+TH+'" role="img" aria-label="Example decision tree with '+lv.length+' end groups" font-family="Arial, Helvetica, sans-serif"><defs><marker id="tah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs><rect width="'+TW+'" height="'+TH+'" fill="#fff"/>'+ts+'</svg>';
