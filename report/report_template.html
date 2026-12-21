@@ -38,7 +38,7 @@
 <div class="shell">
 <nav class="side" id="side" aria-label="Report contents">
 <p class="side-h">Contents</p>
-<a href="#/report/overview" data-r="report/overview">Overview</a><a href="#/report/purpose" data-r="report/purpose">Purpose</a><a href="#/report/data" data-r="report/data">Data</a><a href="#/report/method" data-r="report/method">Method</a><a href="#/report/results" data-r="report/results">Results</a><a href="#/report/limits" data-r="report/limits">Limitations</a><a href="#/report/card" data-r="report/card">Model card</a><a href="#/report/glossary" data-r="report/glossary">Glossary</a><a href="#/report/people" data-r="report/people">People</a>
+<a href="#/report/overview" data-r="report/overview">Overview</a><a href="#/report/purpose" data-r="report/purpose">Purpose</a><a href="#/report/data" data-r="report/data">Data</a><a href="#/report/method" data-r="report/method">Method</a><a href="#/report/results" data-r="report/results">Results</a><a href="#/report/limits" data-r="report/limits">Limitations</a><a href="#/report/card" data-r="report/card">Model card</a><a href="#/report/glossary" data-r="report/glossary">Glossary</a><a href="#/report/people" data-r="report/people">People</a><a href="#/report/local" data-r="report/local">Run locally</a>
 <label class="sall"><input type="checkbox" id="rall"> Show all on one page</label>
 <p class="side-lab small">Try the model yourself in the <a href="#/whatif">Lab</a>.</p>
 </nav>
@@ -179,25 +179,62 @@ PR-AUC   = Σₙ (Rₙ − Rₙ₋₁) · Pₙ</pre>
 <dt>How it was tested</dt><dd>Whole regions held out (<span data-m="blocks">100</span> regions, <span data-m="folds">5</span> rounds, <span data-m="repeats">5</span> layouts). A random split is shown only as the flattering contrast.</dd>
 <dt>Results</dt><dd><span id="cardres"></span></dd>
 <dt>Known biases</dt><dd>Places were tested where people suspected a problem. Rich countries and known hotspots have more rows. Rows are areas, not wells.</dd>
-<dt>Reproducibility</dt><dd><span id="cardrep"></span></dd>
+<dt>Reproducibility</dt><dd><span id="cardrep"></span> See <a href="#/report/local">Run locally</a> for the GitHub repository and setup steps.</dd>
 </dl></section>
 
 <section class="sheet" data-n="08" data-name="Glossary" data-view="report" id="glossary"><h2>Glossary</h2>
 <p class="intro">Every term, symbol and short form used in this report, in plain words.</p><div class="gl"><div><b>Arsenic (As)</b><span>A natural element found in some rocks and soil. Drinking water with high arsenic over many years raises the risk of serious illness.</span></div><div><b><span class="unit">µg/L</span> and ppb</b><span>Micrograms per litre, a tiny amount. About one part per billion (ppb) in water.</span></div><div><b>WHO</b><span>World Health Organization. Its guideline for arsenic in drinking water is 10 µg/L.</span></div><div><b>Random forest</b><span>A model made of many decision trees that each guess, then vote or average.</span></div><div><b>Decision tree</b><span>A chain of yes/no questions that sorts places into groups.</span></div><div><b>Predictor / clue</b><span>A fact about a location the model uses, such as rainfall or soil type.</span></div><div><b>Base rate</b><span>The share of unsafe locations overall (about <span data-m="pct">19</span>%). A useful yardstick: guessing at random would get this.</span></div><div><b>Cross-validation (CV)</b><span>Testing a model on data it did not learn from, repeated in turns so every part gets a turn as the exam.</span></div><div><b>Spatial CV</b><span>Cross-validation where whole geographic regions are held out, to test prediction in new places.</span></div><div><b>ROC-AUC</b><span>Ranking skill from 0.5 (coin flip) to 1 (perfect): how often an unsafe place outranks a safe one.</span></div><div><b>PR-AUC</b><span>Average precision: how well unsafe places stay near the top of the list without many false alarms. Compare it with the base rate.</span></div><div><b>Precision</b><span>Of the places the model flagged, the share that were truly unsafe.</span></div><div><b>Recall</b><span>Of all truly unsafe places, the share the model flagged.</span></div><div><b>Top 10% / 20%</b><span>The riskiest 10% or 20% of places, ranked by the model.</span></div><div><b>K-means</b><span>A method that groups points by closeness. Here it makes <span data-m="blocks">100</span> geographic regions.</span></div><div><b>Gini impurity (G)</b><span>How mixed a group is: 0 means all safe or all unsafe.</span></div><div><b>Σ</b><span>Greek capital sigma: add up the items that follow.</span></div><div><b>T, n, k, P</b><span>T is the number of trees. n is a count of places. k is how many top places you test. P is the number of truly unsafe places.</span></div><div><b>P̂ and the hat</b><span>A hat marks an estimate. P̂ is the risk score: it ranks places but is not a percent chance.</span></div><div><b>φ and λ (phi, lambda)</b><span>Latitude and longitude, used to put each place on a globe.</span></div><div><b>Spread (±)</b><span>How much a score moves between region layouts (standard deviation). Small means the score does not depend on luck.</span></div><div><b>Baseline</b><span>A simpler model tested the same way, to show what the forest adds.</span></div><div><b>Permutation importance</b><span>How much the score falls on unseen regions when one clue is shuffled. A fairer importance check.</span></div><div><b>TWI</b><span>Topographic wetness index: how easily water collects there. Flat, low ground scores high.</span></div><div><b>PET and AET</b><span>Potential and actual evapotranspiration: water that could, and does, leave the ground through evaporation and plants.</span></div><div><b>Aridity</b><span>A dryness index (potential evaporation divided by rainfall). Higher means drier.</span></div><div><b>α Priestley-Taylor</b><span>Actual evaporation as a percentage of potential evaporation.</span></div><div><b>Fluvisols</b><span>Young soils formed from river deposits.</span></div><div><b>pH</b><span>How acidic or alkaline something is. 7 is neutral.</span></div></div></section>
 
 <section class="sheet" data-n="09" data-name="People" data-view="report" id="people">
-<h2>People</h2>
+<h2>The Team</h2>
 <p class="intro">Who made this, and the sources we used.</p>
 <div class="cards">
-<div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
-<div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
-<div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div>
-<div class="ph"><span class="k">Role</span><div class="nm">Add name</div></div></div>
+<div class="ph"><span class="k">Member</span><div class="nm">Vec Arvell</div></div>
+<div class="ph"><span class="k">Member</span><div class="nm">James</div></div>
+<div class="ph"><span class="k">Member</span><div class="nm">Jeraldine</div></div>
+<div class="ph"><span class="k">Member</span><div class="nm">Rex Dominic</div></div>
+<div class="ph"><span class="k">Member</span><div class="nm">Princess Grace Marie</div></div></div>
 <h3 class="rh">References</h3>
 <ul class="ref"><li>Podgorski, J., &amp; Berg, M. (2020). Global threat of arsenic in groundwater. <i>Science</i>, 368(6493), 845–850.</li>
 <li>Podgorski, J., &amp; Berg, M. (2020). Data for: Global threat of arsenic in groundwater (v1.0). Eawag. doi:10.25678/0001ZT.</li>
 <li>Breiman, L. (2001). Random forests. <i>Machine Learning</i>, 45, 5–32.</li>
 <li>Pedregosa, F. et al. (2011). Scikit-learn: Machine learning in Python. <i>JMLR</i>, 12, 2825–2830.</li></ul>
+</section>
+
+<section class="sheet" data-n="10" data-name="Run locally" data-view="report" id="local">
+<h2>Run locally</h2>
+<p class="intro">Get the source code from GitHub and run this report, the What if? lab, and the training pipeline on your own computer.</p>
+<div class="box repo-box">
+<div class="repo-head"><div><span class="k">GitHub repository</span><a class="repo-url" href="https://github.com/ItPalakpak/arsenic_rf_project" target="_blank" rel="noopener noreferrer">https://github.com/ItPalakpak/arsenic_rf_project</a></div><a class="btn primary" href="https://github.com/ItPalakpak/arsenic_rf_project" target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a></div>
+<p class="small">Requires Python 3.9 or newer (built with Python 3.11) and Git. The repository includes the pre-built report, trained model (<code class="ic">outputs/model.joblib</code>), and saved run history, so the Report, What if?, and Run history work immediately after setup.</p>
+</div>
+<h3 class="step">Step 1 · Clone and install dependencies</h3>
+<pre class="fx">git clone https://github.com/ItPalakpak/arsenic_rf_project.git
+cd arsenic_rf_project
+python -m venv .venv</pre>
+<p>Activate the virtual environment and install the pinned packages:</p>
+<pre class="fx"># Windows (PowerShell or Command Prompt)
+.venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
+
+pip install -r requirements.txt</pre>
+<p class="small">If you only want to serve the pre-built report and What if? without retraining, <code class="ic">pip install -r requirements-serve.txt</code> installs the smaller runtime set.</p>
+<h3 class="step">Step 2 · Start the local server</h3>
+<pre class="fx">python src/serve.py</pre>
+<p>This opens <code class="ic">http://localhost:8000</code> in your browser. Press <code class="ic">Ctrl+C</code> in the terminal to stop the server. Pass <code class="ic">--port 8010</code> or <code class="ic">--no-browser</code> if needed.</p>
+<p class="small"><b>Windows shortcut:</b> once <code class="ic">.venv</code> and the data CSV are in place, you can double-click <code class="ic">start_server.bat</code> in the project folder to start or restart the server automatically.</p>
+<h3 class="step">Step 3 · Add the Eawag dataset to retrain (optional)</h3>
+<p>Because the Eawag dataset carries no license, the raw CSV files are not committed to GitHub. To enable the <b>Run the model</b> button in the Lab and retrain locally, download the data from <a href="https://doi.org/10.25678/0001ZT" target="_blank" rel="noopener noreferrer">doi.org/10.25678/0001ZT</a> and place <code class="ic">arsenic_concentrations_predictor_data.csv</code> (and optionally <code class="ic">groundwater_utilization_by_country.csv</code>) inside the <code class="ic">data/</code> folder, then start the server:</p>
+<pre class="fx">python src/serve.py --csv data/arsenic_concentrations_predictor_data.csv</pre>
+<p class="small">Then open <a href="#/run">Lab → Run the model</a> to adjust settings and run the pipeline from your browser.</p>
+<h3 class="step">Step 4 · Run from the command line or run tests (optional)</h3>
+<p>To run the training pipeline and rebuild the report without starting the web server:</p>
+<pre class="fx">python src/well_risk_rf.py --csv data/arsenic_concentrations_predictor_data.csv --lat Latitude --lon Longitude --target As_ppb --missing -9999 --blocks 100 --trees 100 --export-json outputs/results.json --model outputs/model.joblib --out outputs/ranked_wells.csv --features pet precip aridity temp aet alpha_Priestley_Taylor twi clay_topsoil pH_subsoil sand_subsoil fluvisols
+python src/build_report.py --archive outputs/runs</pre>
+<p>To run the automated unit test suite:</p>
+<pre class="fx">python -m unittest discover tests</pre>
+<p class="small">To read the static Report offline without running Python, open <code class="ic">report/report.html</code> directly in any browser (keeping <code class="ic">report/assets/</code> beside it). Lab features require <code class="ic">src/serve.py</code>.</p>
 </section>
 
 <section class="sheet lab" data-n="L1" data-name="What if?" data-view="whatif" id="whatif">

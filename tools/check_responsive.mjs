@@ -12,7 +12,7 @@ for(let i=0;i<60&&!ws;i++){try{const l=await (await fetch(`http://127.0.0.1:${po
 const s=new WebSocket(ws);await new Promise(r=>s.onopen=r);let id=0;const pend={};
 s.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&pend[m.id]){pend[m.id](m);delete pend[m.id]}};
 const send=(method,params={})=>new Promise(r=>{const i=++id;pend[i]=r;s.send(JSON.stringify({id:i,method,params}))});
-const views=['report/overview','report/purpose','report/data','report/method','report/results','report/limits','report/card','report/glossary','report/people','whatif','history','run'];
+const views=['report/overview','report/purpose','report/data','report/method','report/results','report/limits','report/card','report/glossary','report/people','report/local','whatif','history','run'];
 const sizes=[[320,640],[360,740],[375,812],[400,820],[480,860],[600,900],[768,1024],[1024,768],[1280,860],[740,360]];
 const probe=`(()=>{const W=document.documentElement.clientWidth,out=[];
 const inScroll=e=>{for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowX;if(o==='auto'||o==='scroll'||o==='hidden'||o==='clip')return true}return false};

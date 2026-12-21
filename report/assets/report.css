@@ -290,6 +290,12 @@ svg.defs{position:absolute;width:0;height:0;overflow:hidden}
 .mc dd{margin:0;padding:12px 0;border-top:1px solid var(--line)}
 @media(max-width:600px){.mc{grid-template-columns:1fr}.mc dd{border-top:0;padding-top:0}}
 
+/* Run locally section */
+.repo-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin-bottom:10px}
+.repo-url{display:inline-block;margin-top:4px;font:500 .88rem/1.45 var(--mono);overflow-wrap:anywhere;word-break:break-word}
+.repo-box p:last-child{margin-bottom:0}
+code.ic{font:500 .86rem/1.45 var(--mono);padding:2px 6px;border-radius:6px;background:var(--well);border:1px solid var(--line);overflow-wrap:anywhere}
+
 /* Report pager */
 .pager{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:clamp(30px,4vw,48px);padding-top:18px;border-top:1px solid var(--line);font:400 .86rem var(--ui)}
 .pager span{color:var(--muted)}.pager .pnext{margin-left:auto}.pager .pstep+.pnext{margin-left:0}.pager .pstep{margin-left:auto}
